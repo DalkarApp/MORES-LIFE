@@ -17,7 +17,7 @@ VT.ambulance = variant('van', { n: 'Ambulans', cls: 'Acil', col: [0xf6f6f4], liv
 VT.swat = variant('suv', { n: 'Özel Tim', cls: 'Polis', col: [0x17191c], liv: 4, pow: 330e3, vmax: 66, mu: 1.1, mass: 2700, price: 0, siren: 1 });
 VT.moto = { n: 'Rüzgar 900', cls: 'Motosiklet', bike: 1, L: 2.1, W: .72, H: 1.15, fo: .72, ro: -.70, wr: .315, ww: .16, cl: .15, mass: 260, pow: 118e3, vmax: 80, mu: 1.22, drv: 1, col: [0xd41f2b, 0x121315, 0x1f5fd6, 0xf0f0f0, 0x39b54a], price: 18000, rim: 2 };
 VT.boat = { n: 'Mavi Yel', cls: 'Tekne', boat: 1, L: 6.6, W: 2.3, H: 1.6, fo: 2, ro: -2, wr: .3, ww: .2, cl: .1, mass: 1500, pow: 240e3, vmax: 32, mu: 1, col: [0xf4f4f2, 0x103a6b, 0xd3372c], price: 0, rim: -1 };
-VT.heli = { n: 'Şahin', cls: 'Helikopter', heli: 1, L: 9, W: 2.1, H: 2.9, fo: 1.2, ro: -1.2, wr: .3, ww: .2, cl: .1, mass: 1700, pow: 400e3, vmax: 62, mu: 1, col: [0x1b2f5c, 0xe5e5e2, 0x991c1c], price: 0, rim: -1 };
+VT.heli = { n: 'Şahin', cls: 'Helikopter', heli: 1, air: 1, L: 9, W: 2.1, H: 2.9, fo: 1.2, ro: -1.2, wr: .3, ww: .2, cl: .1, mass: 1700, pow: 400e3, vmax: 62, mu: 1, col: [0x1b2f5c, 0xe5e5e2, 0x991c1c], price: 0, rim: -1 };
 for (const k in VT) VT[k].id = k;
 
 const cr = (P, x) => { // monoton kübik (Fritsch-Carlson)

@@ -5,28 +5,50 @@
 <meta name="theme-color" content="#0b0e1a"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>/*FONTS*/
 /*CSS*/</style></head><body data-s="load">
+<div id="app">
 <canvas id="gl"></canvas>
 <div id="fade"></div>
 <div id="hud">
-  <div id="tr"><div id="money">₺0</div><div id="dm"></div><div id="stars"><i></i><i></i><i></i><i></i><i></i></div><div id="wep"><b></b><span></span></div></div>
+  <div id="tr"><div id="money">₺0</div><div id="dm"></div><div id="stars"><i></i><i></i><i></i><i></i><i></i></div><div id="wep"><canvas id="wic" width="264" height="96"></canvas><div><b></b><span></span></div></div></div>
   <div id="tl"><div id="clock"></div><div id="race"></div><div id="timer"></div></div>
   <div id="mm"><canvas id="map" width="440" height="300"></canvas><div id="bars"><i class="hp"><b></b></i><i class="ar"><b></b></i><i class="nx"><b></b></i></div><div id="place"><b></b><span></span></div></div>
-  <div id="spd"><canvas id="dial" width="360" height="360"></canvas><b id="kmh">0</b><span>km/s</span><em id="gear">1</em></div>
-  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="hm"></div>
+  <div id="spd"><canvas id="dial" width="360" height="360"></canvas><b id="kmh">0</b><span id="unit">km/s</span><em id="gear">1</em></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="scope"></div><div id="hm"></div>
   <div id="goal"></div><div id="sub"></div><div id="prompt"></div><div id="tip"></div><div id="radio"><b></b><span></span></div><div id="car"><b></b><span></span></div><div id="toasts"></div><div id="count"></div>
 </div>
 <div id="tc">
   <div id="jz"></div><div id="lz"></div><div id="joy"><div id="knob"></div></div>
-  <button data-t="pause" data-e="1" class="t s p1" aria-label="Duraklat">❚❚</button><button data-t="map" data-e="1" class="t s p2" aria-label="Harita">HARİTA</button><button data-t="cam" data-e="1" class="t s p3 inV" aria-label="Kamera">KAMERA</button>
-  <button data-t="fire" class="t b1 onF">ATEŞ</button><button data-t="aim" class="t b2 onF">NİŞAN</button><button data-t="jump" data-e="1" class="t b3 onF">ZIPLA</button><button data-t="weap" data-e="1" class="t b4 onF">SİLAH</button>
-  <button data-t="gas" class="t b1 inC">GAZ</button><button data-t="brake" class="t b2 inC">FREN</button><button data-t="hb" class="t b3 inC">EL FR.</button><button data-t="nos" class="t b4 inC">NİTRO</button>
-  <button data-t="up" class="t b1 inH">▲</button><button data-t="down" class="t b2 inH">▼</button>
-  <button data-t="enter" data-e="1" class="t b5">BİN</button><button data-t="use" data-e="1" class="t b6">KULLAN</button><button data-t="horn" class="t b7 inC">KORNA</button>
+  <div id="arr"><button data-d="l" data-i="left" aria-label="Sola"></button><button data-d="r" data-i="right" aria-label="Sağa"></button></div>
+  <div id="ped"><button data-d="brake" data-i="down" aria-label="Fren"><span>FREN</span></button><button data-d="gas" data-i="up" aria-label="Gaz"><span>GAZ</span></button></div>
+  <button data-t="pause" data-e="1" data-m="*" data-i="pause" class="t s" style="--l:176;--t:10" aria-label="Duraklat"></button>
+  <button data-t="cam" data-e="1" data-m="car boat heli plane" data-i="cam" class="t s" style="--l:228;--t:10" aria-label="Kamera"></button>
+  <button data-t="radio" data-e="1" data-m="car boat" data-i="radio" class="t s" style="--l:280;--t:10" aria-label="Radyo"></button>
+  <button data-t="fire" data-k="1" data-m="foot" data-i="fire" class="t hot" style="--r:20;--b:42;--w:92"><span>ATEŞ</span></button>
+  <button data-t="aim" data-g="1" data-k="1" data-m="foot" data-i="aim" class="t" style="--r:126;--b:16;--w:70"><span>NİŞAN</span></button>
+  <button data-t="jump" data-e="1" data-m="foot" data-i="jump" class="t" style="--r:122;--b:98;--w:62"><span>ZIPLA</span></button>
+  <button data-t="weap" data-e="1" data-m="foot" data-i="gun" class="t" style="--r:30;--b:148;--w:64"><span>SİLAH</span></button>
+  <button data-t="reload" data-e="1" data-m="foot" data-i="reload" class="t gn" style="--r:208;--b:14;--w:52" aria-label="Şarjör değiştir"></button>
+  <button data-t="hb" data-m="car" data-i="hb" class="t" style="--r:112;--b:130;--w:62"><span>EL FR.</span></button>
+  <button data-t="nos" data-m="car" data-i="nos" class="t" style="--r:24;--b:150;--w:66"><span>NİTRO</span></button>
+  <button data-t="horn" data-m="car boat" data-i="horn" class="t" style="--r:198;--b:104;--w:50" aria-label="Korna"></button>
+  <button data-t="cfire" data-m="car boat" data-i="fire" class="t gn hot" style="--l:86;--b:132;--w:66"><span>ATEŞ</span></button>
+  <button data-t="weap" data-e="1" data-m="car boat" data-i="gun" class="t" style="--l:20;--b:134;--w:56" aria-label="Silah çarkı"></button>
+  <button data-t="up" data-m="heli" data-i="up" class="t hot" style="--r:22;--b:114;--w:86"><span>YÜKSEL</span></button>
+  <button data-t="down" data-m="heli" data-i="down" class="t" style="--r:22;--b:18;--w:86"><span>ALÇAL</span></button>
+  <button data-t="up" data-m="plane" data-i="up" class="t hot" style="--r:22;--b:114;--w:86"><span>GAZ</span></button>
+  <button data-t="down" data-m="plane" data-i="down" class="t" style="--r:22;--b:18;--w:86"><span>YAVAŞ</span></button>
+  <button data-t="yl" data-m="heli plane" data-i="yl" class="t" style="--r:190;--b:18;--w:58" aria-label="Sola dön"></button>
+  <button data-t="yr" data-m="heli plane" data-i="yr" class="t" style="--r:122;--b:18;--w:58" aria-label="Sağa dön"></button>
+  <button data-t="fire" data-m="heli plane" data-i="fire" class="t vg hot" style="--r:124;--b:92;--w:72"><span>ATEŞ</span></button>
+  <button data-t="enter" data-e="1" data-c="5" data-m="*" data-i="door" class="t ctx b5" style="--r:206;--b:78;--w:66"><span>BİN</span></button>
+  <button data-t="use" data-e="1" data-c="6" data-m="*" data-i="use" class="t ctx b6" style="--r:112;--b:204;--w:66"><span>KULLAN</span></button>
 </div>
+<div id="wheel"><div id="wbg"></div><canvas id="wcv"></canvas><div id="wmid"><b></b><span></span><em></em><div id="wst"></div></div><button id="wprev" data-i="left" aria-label="Önceki silah"></button><button id="wnext" data-i="right" aria-label="Sonraki silah"></button><div id="wtip"></div></div>
 <div id="big"><b></b><span></span></div>
 <div id="menu" class="scr"></div>
 <div id="bigmap" class="scr"><canvas id="bm"></canvas><div id="bmt"><b>HARİTA</b><span>Hedef koymak için dokun / tıkla · sürükle · yakınlaştır</span></div><div id="leg"></div><div id="bmb"><button data-a="zoomin">+</button><button data-a="zoomout">−</button><button data-a="clear">Hedefi sil</button><button data-a="close">Kapat</button></div></div>
 <div id="load"><div class="logo"><b>MORES</b><b>LIFE</b></div><div id="lbar"><i></i></div><div id="ltx">Yükleniyor</div></div>
+</div>
 <script>/*THREE*/</script>
 <script>
 /*GAME*/

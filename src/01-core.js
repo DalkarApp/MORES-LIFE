@@ -47,6 +47,30 @@ const U = {
   uNoise: { value: null }, uSkyA: { value: null }, uSkyB: { value: null }, uSkyMix: { value: 0 },
   uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new V3(1, 1, 1) }, uAmb: { value: new V3(.5, .5, .5) },
   uFog: { value: new V3(.00012, 320, 1) }, // yoğunluk, yükseklik, güç
+  uWind: { value: new THREE.Vector4(1.6, .6, 0, 0) }, // x,z hız (m/s) · sağanak 0-1 · akış evresi
   uLM: { value: null }, uLMRect: { value: new V3(0, 0, 256) }, uFlash: { value: 0 },
 };
+const Wind = { x: 1.6, z: .6, s: 1.7, a: .36, g: 0, t: 0, base: 1.8 }; // rüzgâr: her şey aynı esintiyi kullanır
 let scene, camera, renderer;
+
+// ---------- Ekran: telefonda oyun hep yatay ----------
+// Telefon dik tutuluyorsa bütün sahne CSS ile 90° döner; dokunma noktaları da aynı eksene çevrilir.
+const View = {
+  w: innerWidth, h: innerHeight, sw: innerWidth, rot: false, bs: 1, u: 1,
+  update() {
+    const W = innerWidth, H = innerHeight, B = document.body.classList, s = $('app').style;
+    this.rot = IS_TOUCH && H > W; this.sw = W; this.w = this.rot ? H : W; this.h = this.rot ? W : H; this.u = clamp(this.h / 390, .8, 1.55) * this.bs;
+    B.toggle('touch', IS_TOUCH); B.toggle('rot', this.rot); B.toggle('sm', this.h <= 560); B.toggle('nar', this.w < 700);
+    s.width = this.w + 'px'; s.height = this.h + 'px'; s.transform = this.rot ? `translateX(${W}px) rotate(90deg)` : ''; s.setProperty('--vw', this.w / 100 + 'px'); s.setProperty('--vh', this.h / 100 + 'px'); s.setProperty('--u', this.u.toFixed(3) + 'px');
+  },
+  x(e) { return this.rot ? e.clientY : e.clientX; },
+  y(e) { return this.rot ? this.sw - e.clientX : e.clientY; },
+  mid(el) { const r = el.getBoundingClientRect(), c = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; return [this.x(c), this.y(c)]; },
+  // tam ekran + yön kilidi (yalnızca dokunuşla çağrılır, izin yoksa sessizce geçer)
+  async full(on = true) {
+    const d = document, e = d.documentElement;
+    try { if (!on) { if (d.fullscreenElement) await d.exitFullscreen(); return; } if (!d.fullscreenElement) await (e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : e.webkitRequestFullscreen?.()); } catch { }
+    try { await screen.orientation?.lock?.('landscape'); } catch { }
+  },
+};
+View.update();
