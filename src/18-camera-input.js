@@ -38,10 +38,10 @@ const Input = {
   k: {}, mb: {}, lock: false, soft: false, tl: { x: 0, y: 0, on: 0 }, tb: {}, pad: null, pb: [], last: 'kb', edge: 0, mode: '',
   init() {
     const block = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'AltLeft'], cv = $('gl');
-    addEventListener('keydown', e => { if (e.repeat) { if (block.includes(e.code) && G.state === 'play') e.preventDefault(); return; } if (e.target.tagName === 'INPUT') return; this.last = 'kb'; if (G.state === 'play' && (block.includes(e.code) || e.ctrlKey && /Key[SDWRFE]/.test(e.code))) e.preventDefault(); this.k[e.code] = 1; this.key(e.code); });
+    addEventListener('keydown', e => { if (e.repeat) { if (block.includes(e.code) && G.state === 'play') e.preventDefault(); return; } if (e.target.tagName === 'INPUT') return; this.last = 'kb'; if (G.state === 'play' && (block.includes(e.code) || e.ctrlKey && /Key[SDWRFE]/.test(e.code))) e.preventDefault(); this.k[e.code] = 1; if (e.code === 'KeyJ') this.press(); this.key(e.code); });
     addEventListener('keyup', e => { this.k[e.code] = 0; if (Wheel.on && Wheel.hold === e.code) Wheel.close(true); });
     addEventListener('blur', () => { this.release(); if (G.state === 'play' && !window.__ML_TEST) Game.pause(true); });
-    cv.addEventListener('mousedown', e => { if (G.state !== 'play') return; Snd.start(); this.last = 'kb'; if (Wheel.on) { Wheel.close(true); return; } if (!this.lock && !this.soft && !IS_TOUCH) { this.req(); if (e.button === 0) { this.eat = 1; return; } } this.mb[e.button] = 1; e.preventDefault(); });
+    cv.addEventListener('mousedown', e => { if (G.state !== 'play') return; Snd.start(); this.last = 'kb'; if (Wheel.on) { Wheel.close(true); return; } if (!this.lock && !this.soft && !IS_TOUCH) { this.req(); if (e.button === 0) { this.eat = 1; return; } } this.mb[e.button] = 1; if (e.button === 0) this.press(); e.preventDefault(); });
     addEventListener('mouseup', e => { this.mb[e.button] = 0; this.eat = 0; }); cv.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('contextmenu', e => { if (G.state === 'play') e.preventDefault(); });
     addEventListener('mousemove', e => {
       if (G.state !== 'play') return; const s = .0023 * Opt.sens; let dx = 0, dy = 0;
@@ -53,7 +53,8 @@ const Input = {
     addEventListener('wheel', e => { if (G.state !== 'play') return; const d = e.deltaY > 0 ? 1 : -1, v = G.player.veh; if (Wheel.on) Wheel.step(d); else if (Cam.fp === 2) Cam.zl = clamp(Cam.zl * (d > 0 ? 1.25 : .8), .5, 1.6); else if (!v) G.player.cycle(d); else if (!v.t.air) Radio.next(d); }, { passive: true });
     this.touch(); this.scroll($('menu'));
   },
-  release() { this.k = {}; this.mb = {}; this.tb = {}; this.tl.on = this.tl.x = this.tl.y = 0; this.T?.clear(); document.querySelectorAll('#tc .on').forEach(e => e.classList.remove('on')); if (Wheel.on) Wheel.close(false); },
+  press() { this.fq = .22; G.in.fireH = 0; },
+  release() { this.fq = 0; this.k = {}; this.mb = {}; this.tb = {}; this.tl.on = this.tl.x = this.tl.y = 0; this.T?.clear(); document.querySelectorAll('#tc .on').forEach(e => e.classList.remove('on')); if (Wheel.on) Wheel.close(false); },
   noLock() { if (!this.soft) { this.soft = true; if (!IS_TOUCH) UI.toast('Fare kilidi kapalı: bakmak için fareyi gezdir'); } },
   req() { try { const r = $('gl').requestPointerLock?.(); if (r && r.catch) r.catch(() => this.noLock()); else if (!$('gl').requestPointerLock) this.noLock(); } catch { this.noLock(); } },
   free() { if (this.lock) { this.lock = false; document.exitPointerLock(); } },
@@ -86,7 +87,9 @@ const Input = {
       if (t.fire || t.cfire) { fire = 1; if (!air) aim = 1; } if (t.gas) thr = 1; if (t.brake) brk = 1; if (t.hb) hb = 1; if (t.nos) run = 1; if (t.aim) aim = 1; if (t.up) up = 1; if (t.down) dn = 1; if (t.horn) horn = 1; if (t.yl || t.yr) yw = (t.yr ? 1 : 0) - (t.yl ? 1 : 0);
       if (Opt.ag && v && !air && !brk && !v.lock) thr = 1; if (t.nos && v && !brk) thr = 1;
     }
-    if (Wheel.on) { x = y = fire = aim = 0; if (!v) run = 0; }
+    // kısa basış kaybolmasın: atış çıkana kadar en çok .22 sn akılda tutulur
+    if (this.fq > 0) { this.fq -= dt; if (I.fireH) this.fq = 0; else { fire = 1; if (this.last === 'touch' && !air) aim = 1; } }
+    if (Wheel.on) { x = y = fire = aim = this.fq = 0; if (!v) run = 0; }
     const l = hypot(x, y); if (l > 1) { x /= l; y /= l; } I.mx = x; I.my = y; I.run = run; I.walk = k.AltLeft || k.CapsLock ? 1 : 0; I.aim = aim; I.fire = fire; if (!fire) I.fireH = 0; I.back = back; I.horn = horn; I.aimV = aim || fire; if (v && !air && fire && !aim) I.aim = 1;
     if (v) { if (air) { I.hUp = up - dn; I.hP = Opt.fi ? -y : y; I.hR = x; I.hY = clamp(yw + (v.t.heli ? x * .55 : 0), -1, 1); I.aim = 0; } else { I.thr = thr; I.brk = brk; I.hb = hb; I.boost = run; I.steer = x; I.airP = y; I.airR = x; } this.drive(v, dt, an); }
   },
@@ -99,7 +102,7 @@ const Input = {
     const look = (c, k = 1) => { let px = View.x(c), py = View.y(c); return { move(x, y) { Cam.look((x - px) * .0062 * k * Opt.sens, (y - py) * .0052 * k * Opt.sens); px = x; py = y; } }; };
     // ok ve pedal grupları: parmak kaydırılınca yandaki düğmeye geçer
     const grp = (el, c) => { const bs = [...el.children], me = {}; const set = n => { if (me.n === n) return; me.n = n; upd(); }; const upd = () => { for (const b of bs) { const on = [...T.values(), me].some(h => h.n === b.dataset.d && !h.off); B.tb[b.dataset.d] = on ? 1 : 0; b.classList.toggle('on', on); } }; me.move = (x) => { const [a, b] = bs.map(b => View.mid(b)[0]); set(bs[abs(x - a) < abs(x - b) ? 0 : 1].dataset.d); }; me.end = () => { me.off = 1; upd(); }; me.move(View.x(c)); return me; };
-    const btn = (b, c) => { const a = b.dataset.t, d = b.dataset; b.classList.add('on'); const lk = d.k ? look(c, .8) : null; if (d.g) { const on = B.tb[a] = B.tb[a] ? 0 : 1; return { move: lk?.move, end() { b.classList.toggle('on', !!on); } }; } if (a === 'weap') { const w = Wheel.press(c); return { move: w.move, end() { b.classList.remove('on'); w.end(); } }; } if (d.e) { if (a === 'jump') G.in.jump = 1; else if (a === 'pause') Game.pause(); else Game.action(a); return { end() { b.classList.remove('on'); } }; } B.tb[a] = 1; return { move: lk?.move, end() { B.tb[a] = 0; b.classList.remove('on'); } }; };
+    const btn = (b, c) => { const a = b.dataset.t, d = b.dataset; b.classList.add('on'); const lk = d.k ? look(c, .8) : null; if (d.g) { const on = B.tb[a] = B.tb[a] ? 0 : 1; return { move: lk?.move, end() { b.classList.toggle('on', !!on); } }; } if (a === 'weap') { const w = Wheel.press(c); return { move: w.move, end() { b.classList.remove('on'); w.end(); } }; } if (d.e) { if (a === 'jump') G.in.jump = 1; else if (a === 'pause') Game.pause(); else Game.action(a); return { end() { b.classList.remove('on'); } }; } B.tb[a] = 1; if (a === 'fire' || a === 'cfire') B.press(); return { move: lk?.move, end() { B.tb[a] = 0; b.classList.remove('on'); } }; };
     const grab = c => { const e = c.target, b = e.closest('button'); if (e.closest('#arr')) return grp($('arr'), c); if (e.closest('#ped')) return grp($('ped'), c); if (b) return btn(b, c); if (e.id === 'jz' && ![...T.values()].some(h => h.joy)) return joy(c); return look(c); };
     const on = (n, f) => tc.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); this.last = 'touch'; for (const c of e.changedTouches) f(c); }, { passive: false });
     on('touchstart', c => { Snd.start(); T.set(c.identifier, grab(c)); }); on('touchmove', c => T.get(c.identifier)?.move?.(View.x(c), View.y(c))); const end = c => { const h = T.get(c.identifier); T.delete(c.identifier); h?.end?.(); }; on('touchend', end); on('touchcancel', end);

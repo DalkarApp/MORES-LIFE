@@ -79,13 +79,15 @@ function foliageAtlas() {
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 // Tabela atlası: üst yarı 32 tabela (512x128), alt yarı 16 reklam panosu (512x256)
-const SIGNS = ['MORES KAFE', 'OCEAN 88', 'DENİZ BAR', 'TAKO LOKO', 'NEON KULÜP', 'KEBAPÇI ALİ', 'PALMİYE OTEL', 'FLAMİNGO', '24 SAAT MARKET', 'ECZANE', 'SURF DÜKKÂNI', 'DÖVME & CO', 'KUAFÖR SU', 'OTO GALERİ', 'SİLAH DEPOSU', 'BURGER KRALI', 'GÜN BATIMI', 'HOTEL MARLIN', 'ÇİÇEKÇİ', 'BANKA MORES', 'PİZZA NAPO', 'LUNA MOTEL', 'KARAOKE', 'BALIKÇI', 'GECE MAVİSİ', 'JIM 305', 'RAMEN YA', 'TAMİRHANE', 'EMLAK 7', 'PLAK EVİ', 'DONDURMA', 'CASINO ROYA'];
+const SIGNS = ['MORES KAFE', 'OCEAN 88', 'DENİZ BAR', 'TAKO LOKO', 'NEON KULÜP', 'KEBAPÇI ALİ', 'PALMİYE OTEL', 'FLAMİNGO', '24 SAAT MARKET', 'ECZANE', 'SURF DÜKKÂNI', 'DÖVME & CO', 'KUAFÖR SU', 'OTO GALERİ', 'SİLAH DEPOSU', 'BURGER KRALI', 'GÜN BATIMI', 'HOTEL MARLIN', 'ÇİÇEKÇİ', 'BANKA MORES', 'PİZZA NAPO', 'LUNA MOTEL', 'KARAOKE', 'BALIKÇI', 'GECE MAVİSİ', 'JIM 305', 'RAMEN YA', 'TAMİRHANE', 'EMLAK 7', 'PLAK EVİ', 'DONDURMA', 'CASINO ROYA',
+  'MORES BANK', 'JANDARMA', 'POLİS', 'HASTANE', 'CEZAEVİ', 'HAVA ÜSSÜ', 'MARİNA', 'SAĞLIK OCAĞI', 'YENİ MORES', 'KAYAK EVİ', 'BAYRAK MEYDANI', 'UÇUŞ KULÜBÜ', 'BOZOVA PAZARI', 'DENİZ FENERİ', 'BANKAMATİK', 'YASAK BÖLGE'];
+const SIGN = k => SIGNS.indexOf(k);
 const ADS = [['MORES COLA', 'buz gibi hayat'], ['VORTEX GT', '0–100: 2.8 sn'], ['RADYO MORES', '98.6 FM'], ['PALM AIR', 'cennete tek yön'], ['SAHİL EVLERİ', 'deniz manzaralı'], ['GECE KULÜBÜ', 'NEON'], ['BRONZ', 'güneş kremi'], ['TOROS XL', 'yol bitmez'], ['HIZLI KARGO', 'dün teslim'], ['AVUKAT KAYA', '555-0142'], ['MORES LIFE', 'bu şehir senin'], ['KRİPTO KEDİ', 'yatırım değildir'], ['BURGER KRALI', 'iki kat'], ['SÖRF FEST', 'yaz boyu'], ['TELE-MORES', 'hep açık'], ['LOTO', '₺50.000.000']];
 function signAtlas() {
-  const [c, g] = canvas2d(2048, 2048), R = RNG(12); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const [c, g] = canvas2d(2048, 2560), R = RNG(12); g.textAlign = 'center'; g.textBaseline = 'middle';
   const pal = [['#ff2f7d', '#1b0b20'], ['#25e6ff', '#07141f'], ['#ffd23f', '#2a0d12'], ['#ff6a3d', '#190d0d'], ['#9dff5a', '#0b1a10'], ['#ffffff', '#c2274b'], ['#ffffff', '#14657a'], ['#ff9ad5', '#26103a'], ['#fff1cf', '#0f3d3e'], ['#ffe600', '#1d1d1d']];
   SIGNS.forEach((s, i) => {
-    const x = (i % 4) * 512, y = floor(i / 4) * 128, p = pal[(i * 7 + 3) % pal.length], neon = p[1][1] < '3';
+    const x = (i % 4) * 512, y = (i < 32 ? floor(i / 4) : 16 + floor((i - 32) / 4)) * 128, sp = { 32: ['#ffd98a', '#33230c'], 33: ['#ffffff', '#4a5a34'], 34: ['#ffffff', '#4a5fae'], 35: ['#ffffff', '#c2274b'], 36: ['#e9e4d8', '#4a4d52'], 37: ['#ffffff', '#45606e'], 47: ['#ffffff', '#b3201c'] }[i], p = sp || pal[(i * 7 + 3) % pal.length], neon = p[1][1] < '3';
     g.fillStyle = p[1]; g.fillRect(x, y, 512, 128); g.strokeStyle = p[0]; g.lineWidth = 6; g.globalAlpha = .9; g.strokeRect(x + 12, y + 12, 488, 104); g.globalAlpha = 1;
     let f = 78; const fam = ['"Anton"', 'italic 700 "Barlow Condensed"', '"Anton"'][i % 3]; const setF = () => g.font = fam.startsWith('italic') ? `italic 700 ${f}px "Barlow Condensed",sans-serif` : `${f}px "Anton","Arial Narrow",sans-serif`; setF();
     while (g.measureText(s).width > 440) { f -= 4; setF(); }

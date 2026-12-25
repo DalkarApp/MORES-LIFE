@@ -7,7 +7,7 @@ const Mats = {
   init() {
     // ===== Cepheler =====
     this.facade = mlMat({ roughness: .85 }, {
-      key: 'facade',
+      key: 'facade', snow: '(vS.x>17.5?0.:1.)*(vS.x>8.5&&vS.x<9.5||vS.x>11.5&&vS.x<12.5?0.:1.)',
       vPars: 'attribute vec4 aS; attribute vec3 aA,aB; varying vec3 vFP,vT,vDm; flat varying vec4 vS; flat varying vec3 vA,vB;\n',
       vPos: /* glsl */`{ vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vec3 pm=position*sc; float tp=step(.8,abs(normal.y)); vec3 tl=tp>.5?vec3(1.,0.,0.):normalize(vec3(normal.z,0.,-normal.x));
         float fw=dot(abs(tl),sc),u=dot(pm,tl)+fw*.5; if(uv.y>1.5&&tp<.5){ fw=3.14159*sc.x; u=uv.x*fw; } vFP=vec3(tp>.5?vec2(pm.x+sc.x*.5,pm.z+sc.z*.5):vec2(u,pm.y),0.); vT=mat3(instanceMatrix)*(tl/sc); vDm=vec3(fw,sc.y,tp>.5?(normal.y>0.?1.:2.):(normal.y>.2?3.:0.)); vS=aS; vA=aA; vB=aB; }`,
@@ -27,7 +27,9 @@ const Mats = {
         int st=int(vS.x+.5); float sd=vS.y; vec2 p=vFP.xy,fw=max(fwidth(p),vec2(1e-4)); float W=vDm.x,H=vDm.y; fR=.86; fM=0.; fE=vec3(0.); fB=vec2(0.); fG=0.;
         vec3 vd=normalize(vW-cameraPosition),tT=normalize(vT),tN=cross(tT,vec3(0.,1.,0.)),vt=vec3(dot(vd,tT),vd.y,dot(vd,tN));
         float n1=texture2D(uNoise,p*.09+sd).r,n2=texture2D(uNoise,p*.83+sd).g,stv=texture2D(uNoise,vec2(p.x*.55+sd,p.y*.025)).r; vec3 c=vA; float nl=clamp(1.-max(fw.x,fw.y)*1.5,0.,1.);
-        if(st==9||st==15){ c=vA*.4; fE=vA*(st==9?mix(.55,7.,uNight):4.)*(vS.z>.5?(.75+.25*step(.12,h11(floor(uTime*14.)+sd))):1.); fR=.4; }
+        if(st==18){ vec2 g=vW.xz/1.15,f=abs(fract(g)-.5); float ch=mod(floor(g.x)+floor(g.y),2.),ve=texture2D(uNoise,vW.xz*vec2(.31,.19)+ch*.37).r; c=mix(vA,vB,ch)*(.80+.34*smoothstep(.32,.7,ve)-.22*smoothstep(.035,.0,abs(ve-.52))); c*=1.-.35*smoothstep(.484,.497,max(f.x,f.y)); fR=.16; }
+        else if(st==19){ c=vA*(.92+.14*n1); float k=ivl(p.y,.0,1.15,fw.y); c=mix(c,vB*(.85+.25*n1),k); c*=1.-.4*ivl(p.y,1.13,1.19,fw.y); fR=.6; }
+        else if(st==9||st==15){ c=vA*.4; fE=vA*(st==9?mix(.55,7.,uNight):4.)*(vS.z>.5?(.75+.25*step(.12,h11(floor(uTime*14.)+sd))):1.); fR=.4; }
         else if(st==16){ float q=texture2D(uNoise,vW.xz*.7+vW.y*.45).g; c=vA*(.35+1.3*q*q*1.6); fB=(vec2(texture2D(uNoise,p*1.7).g,texture2D(uNoise,p*1.7+.37).g)-.5)*2.2; fR=.95; }
         else if(st==12){ c=vA; fR=.08; fM=.35; }
         else if(st==10){ vec2 q=p/vec2(.32,.42); q.y=vDm.z>2.5||true?p.y/.36:q.y; float l=fract(q.y); c=vA*(.72+.4*n1)*(.75+.35*l)*(.92+.16*step(.5,h21(floor(vec2(p.x/.3+.5*mod(floor(q.y),2.),q.y))))); fB.y=(l-.5)*.5*nl; fR=.8; }
@@ -72,7 +74,7 @@ const Mats = {
     // ===== Yollar =====
     const roadPars = 'attribute vec4 aR; attribute vec3 aE; varying vec4 vR; varying vec3 vE;\n';
     this.road = mlMat({ roughness: .8, side: THREE.DoubleSide }, {
-      key: 'road', vPars: roadPars, vPos: 'vR=aR; vE=aE;', fPars: 'varying vec4 vR; varying vec3 vE; float pud,rn;\n' + BUMP + RIP,
+      key: 'road', snow: 'mix(.34,.62,uSnow)', vPars: roadPars, vPos: 'vR=aR; vE=aE;', fPars: 'varying vec4 vR; varying vec3 vE; float pud,rn;\n' + BUMP + RIP,
       fColor: /* glsl */`{ float u=vR.x,v=vR.y,hw=vR.z,au=abs(u); int ty=int(vR.w+.5); vec2 w=vW.xz; vec2 fw=max(fwidth(vec2(u,v)),vec2(.001));
         float n1=texture2D(uNoise,w*.011).r,n0=texture2D(uNoise,w*.047+.3).r,n2=texture2D(uNoise,w*.23).g; rn=texture2D(uNoise,w*1.1).g; float cr=texture2D(uNoise,w*.028).b;
         vec3 c=vec3(.060,.061,.065)*(.62+.72*n1)*(.72+.56*rn)*(.85+.3*n2); vec2 pc=floor(w/vec2(6.3,4.7)); float ph=h21(pc); if(ph>.9){ vec2 pf=abs(fract(w/vec2(6.3,4.7))-.5); c*=mix(1.,ph>.95?.62:1.3,smoothstep(.40,.39,max(pf.x,pf.y))); }
@@ -109,21 +111,34 @@ const Mats = {
       fRough: 'roughnessFactor=bR; gRefl=bW;', fNormal: 'vec2 bg=(vec2(texture2D(uNoise,vW.xz*1.7).g,texture2D(uNoise,vW.xz*1.7+.31).g)-.5)*bB*clamp(1.4-length(vViewPosition)*.03,0.,1.); if(uRain>.05&&bW>.1&&length(vViewPosition)<40.) bg+=ripple(vW.xz)*.09*uRain; if(vTop>.5) mlBump(normal,bg);',
     });
     // ===== Arazi =====
-    this.terrain = mlMat({ roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }, {
-      key: 'terrain', vPars: 'attribute vec3 aBio; varying vec3 vBio,vNw;\n', vPos: 'vBio=aBio; vNw=normal;', fPars: 'varying vec3 vBio,vNw; float tB,tR;\n' + BUMP,
-      fColor: /* glsl */`{ vec2 w=vW.xz; float n0=texture2D(uNoise,w*.0021).r,n1=texture2D(uNoise,w*.019).r,n2=texture2D(uNoise,w*.24).g,n3=texture2D(uNoise,w*1.1).g; float sl=1.-normalize(vNw).y; tB=.9; tR=.96;
-        vec3 gr=mix(vec3(.085,.135,.034),vec3(.175,.185,.062),smoothstep(.3,.7,n0*.6+n1*.5))*(.5+1.*n3)*(.75+.5*n2); vec3 fo=mix(vec3(.052,.078,.024),vec3(.10,.085,.042),n1)*(.5+1.*n3);
-        vec2 fc=floor((w+60.*n0)/vec2(170.,120.)); float fh=h21(fc); vec3 fa=fh<.25?vec3(.26,.20,.065):fh<.5?vec3(.11,.17,.035):fh<.75?vec3(.18,.12,.066):vec3(.30,.27,.10); float rw=.5+.5*sin(dot(w,fh<.5?vec2(1.,.08):vec2(.08,1.))*2.6); fa*=(.62+.5*rw*clamp(1.6-length(vViewPosition)*.006,.3,1.))*(.6+.8*n3);
-        vec3 c=mix(gr,fo,vBio.z); c=mix(c,fa,vBio.y); c=mix(c,vec3(.19,.135,.08)*(.6+.8*n2),smoothstep(.60,.72,n1)*.6*(1.-vBio.x));
-        vec3 ro=mix(vec3(.19,.17,.15),vec3(.33,.29,.25),texture2D(uNoise,vec2(w.x*.02+w.y*.013,vW.y*.07)).r)*(.55+.9*n2); float rk=smoothstep(.16,.33,sl+(n1-.5)*.16); c=mix(c,ro,rk);
+    const TH = {
+      key: 'terrain', vPars: 'attribute vec4 aBio; varying vec4 vBio; varying vec3 vNw;\n', vPos: 'vBio=aBio; vNw=normal;', fPars: 'varying vec4 vBio; varying vec3 vNw; float tB,tR; vec3 tE;\n' + BUMP,
+      fColor: /* glsl */`{ vec2 w=vW.xz; float L=length(vViewPosition),n0=texture2D(uNoise,w*.0021).r,n1=texture2D(uNoise,w*.019).r,n2=texture2D(uNoise,w*.24).g,n3=texture2D(uNoise,w*1.1).g; float sl=1.-normalize(vNw).y; tB=.9; tR=.96; tE=vec3(0.);
+        vec3 gr=mix(vec3(.075,.118,.030),vec3(.170,.172,.062),smoothstep(.3,.7,n0*.6+n1*.5))*(.5+1.*n3)*(.75+.5*n2); vec3 fo=mix(vec3(.046,.066,.022),vec3(.098,.078,.040),n1)*(.5+1.*n3);
+        vec2 fc=floor((w+60.*n0)/vec2(170.,120.)); float fh=h21(fc); vec3 fa=fh<.25?vec3(.26,.20,.065):fh<.5?vec3(.11,.17,.035):fh<.75?vec3(.18,.12,.066):vec3(.30,.27,.10); float rw=.5+.5*sin(dot(w,fh<.5?vec2(1.,.08):vec2(.08,1.))*2.6); fa*=(.62+.5*rw*clamp(1.6-L*.006,.3,1.))*(.6+.8*n3);
+        float dr=clamp(vBio.w*1.03,0.,1.),gn=smoothstep(.34,.66,n0*.55+n1*.35+n2*.2); vec3 st=mix(vec3(.33,.215,.125),vec3(.36,.285,.135),gn)*(.62+.62*n3)*(.82+.36*n2); st=mix(st,vec3(.20,.17,.07)*(.6+.8*n3),smoothstep(.55,.66,texture2D(uNoise,w*.083).r)*.7);
+        vec3 c=mix(gr,fo,vBio.z); c=mix(c,fa,vBio.y); c=mix(c,vec3(.19,.135,.08)*(.6+.8*n2),smoothstep(.60,.72,n1)*.6*(1.-vBio.x)); c=mix(c,st,dr);
+        float by=vW.y+(n1-.5)*9.+(n2-.5)*2.,bd=texture2D(uNoise,vec2(w.x*.0009+w.y*.0007,by*.034)).r,be=texture2D(uNoise,vec2(w.x*.003,by*.15)).g; vec3 ro=mix(vec3(.19,.17,.15),vec3(.33,.29,.25),texture2D(uNoise,vec2(w.x*.02+w.y*.013,vW.y*.07)).r)*(.55+.9*n2); vec3 rs=mix(vec3(.30,.125,.066),vec3(.58,.35,.21),smoothstep(.34,.66,bd))*(.7+.55*be)*(.78+.4*n2); ro=mix(ro,rs,dr);
+        float vo=smoothstep(760.,520.,length(w-vec2(${VOLC[0]}.,${VOLC[1]}.)))*smoothstep(46.,96.,vW.y+(n1-.5)*50.); vec3 ba=mix(vec3(.040,.036,.036),vec3(.115,.082,.068),n1)*(.6+.8*n2); c=mix(c,ba,vo); ro=mix(ro,ba*1.2,vo);
+        float rk=smoothstep(.16,.33,sl+(n1-.5)*.16); c=mix(c,ro,rk*mix(1.,smoothstep(.07,.2,sl)*.4+.6,dr));
+        float sd=length(w-vec2(${SALT[0]}.,${SALT[1]}.)); if(sd<${SALT[2] + 60}.){ vec2 q=w/7.+n1*2.,i=floor(q),f=fract(q); float a=9.,b=9.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(float(x),float(y)),r=g+h22(i+g)*.9-f; float d=dot(r,r); if(d<a){ b=a; a=d; } else if(d<b) b=d; } float cr=smoothstep(.0,.07,sqrt(b)-sqrt(a)); vec3 sc=vec3(.74,.72,.68)*(.86+.22*n2)*mix(mix(1.18,1.,smoothstep(40.,160.,L)),1.,cr); c=mix(c,sc,smoothstep(${SALT[2] + 40}.,${SALT[2] - 70}.,sd+(n1-.5)*90.)); tR=.7; }
         vec3 sa=mix(vec3(.66,.55,.40),vec3(.73,.64,.49),n1)*(.86+.22*n3); float sm=smoothstep(.35,.6,vBio.x+(n1-.5)*.35); float wt=smoothstep(1.0,.25,vW.y+sin(uTime*.5+w.y*.02)*.14); sa*=mix(1.,.52,wt); c=mix(c,sa,sm); tR=mix(tR,.35,wt*sm); tB=mix(tB,.55,sm); gRefl=wt*sm*.3; c=mix(c,vec3(.12,.11,.09),smoothstep(.0,-1.5,vW.y)); c*=1.-.35*uWet*(1.-sm*.3);
-        diffuseColor.rgb=c; }`,
-      fRough: 'roughnessFactor=tR;', fNormal: 'mlBump(normal,((vec2(texture2D(uNoise,vW.xz*.9).g,texture2D(uNoise,vW.xz*.9+.31).g)-.5)*tB+(vec2(texture2D(uNoise,vW.xz*.06).r,texture2D(uNoise,vW.xz*.06+.31).r)-.5)*.5)*clamp(1.4-length(vViewPosition)*.012,.15,1.));',
-    });
+        float vr=length(w-vec2(${VOLC[0]}.,${VOLC[1]}.)); if(vr<86.){ float f=texture2D(uNoise,w*.021+vec2(uTime*.0021,-uTime*.0016)).r+.35*texture2D(uNoise,w*.09-uTime*.003).g; float k=smoothstep(82.,60.,vr); c=mix(c,vec3(.02),k); tE=vec3(3.6,.72,.08)*pow(smoothstep(.52,.80,f),1.4)*k*(1.+.2*sin(uTime*1.3))+vec3(.5,.07,.01)*k*.35; }
+        FAR diffuseColor.rgb=c; }`,
+      fRough: 'roughnessFactor=tR;', fEmis: 'totalEmissiveRadiance+=tE;', fNormal: 'mlBump(normal,((vec2(texture2D(uNoise,vW.xz*.9).g,texture2D(uNoise,vW.xz*.9+.31).g)-.5)*tB+(vec2(texture2D(uNoise,vW.xz*.06).r,texture2D(uNoise,vW.xz*.06+.31).r)-.5)*.5)*clamp(1.4-length(vViewPosition)*.012,.15,1.));',
+    };
+    this.terrain = mlMat({ roughness: .95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }, { ...TH, fColor: TH.fColor.replace('FAR', '') });
+    this.uView = { value: 2300 }; // uzak ağ yakındaki ayrıntılı arazinin altına çekilir
+    this.terrainFar = mlMat({ roughness: .95, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 }, { ...TH, key: 'terrainF', uniforms: { uV: this.uView }, vPars: TH.vPars + 'uniform float uV;\n', vPos: TH.vPos + ' transformed.y-=mix(120.,3.,smoothstep(uV*.62,uV*.98,length(position.xz-cameraPosition.xz)));', fColor: TH.fColor.replace('FAR', 'float ur=smoothstep(.985,1.,vBio.w); c=mix(c,mix(vec3(.17,.165,.16),vec3(.33,.31,.285),step(.42,fract(w.x/125.))*step(.4,fract(w.y/122.)))*(.75+.5*n1),ur);') });
+    this.rock = mlMat({ roughness: .94 }, { key: 'rock', fPars: BUMP, fColor: 'vec3 rk=vW*.35; float ra=texture2D(uNoise,rk.xz+rk.y*.37).r,rb=texture2D(uNoise,vec2(rk.x+rk.z,rk.y)*1.7).g; diffuseColor.rgb*=(.45+.9*ra)*(.6+.8*rb);', fNormal: 'mlBump(normal,(vec2(texture2D(uNoise,vW.xz*.8+vW.y*.5).g,texture2D(uNoise,vW.xz*.8+vW.y*.5+.31).g)-.5)*1.3);' });
+    // uzak ufuk: görüş sınırının ötesindeki binalar tek çizimde
+    this.sky = mlMat({ roughness: .6 }, { key: 'skyl', snow: 0, uniforms: { uV: this.uView }, vPars: 'attribute vec4 aC; varying vec4 vC; varying vec3 vP; uniform float uV;\n', vPos: 'vC=aC; vP=vec3(position.xz*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz)),position.y*length(instanceMatrix[1].xyz)); if(length(instanceMatrix[3].xz-cameraPosition.xz)<uV*.97) transformed=vec3(0.,-900.,0.);', fPars: 'varying vec4 vC; varying vec3 vP;\n', fColor: 'diffuseColor.rgb=vC.rgb*(.72+.4*step(.45,fract(vP.z/3.8)))*(.9+.2*h11(floor(vP.z/11.4)+vC.w));', fEmis: 'vec2 sg=floor(vec2(vP.x+vP.y,vP.z)/vec2(5.5,3.8)); totalEmissiveRadiance+=vec3(1.,.72,.44)*step(.70,h21(sg+vC.w*37.))*uNight*.62;' });
     // ===== Genel nesne malzemesi (tepe rengi + aM: pürüz, metal, ışıma) =====
     const propH = { key: 'prop', vPars: 'attribute vec3 aM; varying vec3 vM,vLp;\n', vPos: 'vM=aM; vLp=position;', fPars: 'varying vec3 vM,vLp;\n', fColor: 'diffuseColor.rgb*=.86+.28*texture2D(uNoise,vLp.xz*.7+vLp.y*.6).r;', fRough: 'roughnessFactor=vM.x; metalnessFactor=vM.y;', fEmis: 'totalEmissiveRadiance+=diffuseColor.rgb*(vM.z>0.?vM.z*uNight:-vM.z);' };
     this.prop = mlMat({ vertexColors: true }, propH);
     this.propDS = mlMat({ vertexColors: true, side: THREE.DoubleSide }, Object.assign({}, propH, { key: 'propds' }));
+    // tel örgü: yakında baklava deseni, uzakta seyrek nokta dokusu
+    this.link = mlMat({ vertexColors: true, side: THREE.DoubleSide }, Object.assign({}, propH, { key: 'link', fColor: /* glsl */`if(vM.y>1.5){ vec2 q=vec2(vLp.x+vLp.y,vLp.x-vLp.y)*8.,f=abs(fract(q)-.5); float a=fwidth(q.x)+fwidth(q.y); float cv=mix(smoothstep(.42-a*.5,.42+a*.5,max(f.x,f.y)),.34,smoothstep(.35,1.1,a)); if(cv<.08+.84*fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))) discard; } ` + propH.fColor, fRough: 'roughnessFactor=vM.x; metalnessFactor=min(vM.y,.6);' }));
     // ===== Tabela =====
     this.signTex = signAtlas();
     this.sign = mlMat({ roughness: .45 }, { key: 'sign', uniforms: { uSg: { value: this.signTex } }, vPars: 'attribute vec4 aU; attribute vec2 aL; varying vec2 vSu; flat varying vec2 vL;\n', vPos: 'vSu=aU.xy+uv*aU.zw; vL=aL;', fPars: 'uniform sampler2D uSg; varying vec2 vSu; flat varying vec2 vL; vec3 sgC;\n', fColor: 'sgC=texture2D(uSg,vSu).rgb; diffuseColor.rgb=sgC*.75;', fEmis: 'float fk=vL.y>.5?(.6+.4*step(.16,h11(floor(uTime*11.)+vL.y*91.))):1.; totalEmissiveRadiance+=sgC*vL.x*mix(.12,1.,uNight)*fk*(.6+.8*max(sgC.r,max(sgC.g,sgC.b)));' });

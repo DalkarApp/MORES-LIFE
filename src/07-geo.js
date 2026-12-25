@@ -42,8 +42,8 @@ class Batch {
 Batch._m = new M4(); Batch._p = new V3(); Batch._q = new QT(); Batch._e = new THREE.Euler(); Batch._s = new V3();
 // Uzaklığa göre görünürlük
 const Vis = {
-  list: [], t: 0,
-  update(dt, x, z, force) { this.t -= dt; if (this.t > 0 && !force) return; this.t = .3; for (const m of this.list) { const u = m.userData, o = u.b.o, d = max(0, dist2(x, z, u.x, u.z) - u.r), L = o.dist ? Q.detail * o.dist : Q.view; m.visible = d < L; if (o.shadow) m.castShadow = d < 420; } },
+  list: [], t: 0, x: 1e9, z: 0,
+  update(dt, x, z, force) { this.t -= dt; if (this.t > 0 && !force && dist2(x, z, this.x, this.z) < 60) return; this.t = .3; this.x = x; this.z = z; for (const m of this.list) { const u = m.userData, o = u.b.o, d = max(0, dist2(x, z, u.x, u.z) - u.r), L = o.dist ? Q.detail * o.dist : Q.view; m.visible = d < L; if (u.lod && m.visible) { const q = d < Q.view * .24 ? 0 : d < Q.view * .55 ? 1 : 2; if (q !== u.lq) { u.lq = q; m.geometry.setIndex(u.lod[q]); } } if (o.shadow) m.castShadow = d < 420; } },
 };
 // Serbest üçgen ağları bölgelere ayır (yol, blok)
 class TriMesh {

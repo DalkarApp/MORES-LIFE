@@ -60,7 +60,7 @@ const Sky = {
     this.alloc();
     this.dome = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({ uSun: { value: this.sunDir }, uMoon: { value: this.moonDir }, uSunC: { value: new V3() } }, U),
-      vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position*50.,1.); gl_Position=p.xyww*vec4(1.,1.,.999999,1.); }',
+      vertexShader: 'varying vec3 vD; void main(){ vD=position+vec3(.0137,.0171,.0113); vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*vD*50.,1.); gl_Position=p.xyww*vec4(1.,1.,.999999,1.); }',
       fragmentShader: /* glsl */`varying vec3 vD; uniform vec3 uSun,uMoon,uSunC; uniform float uNight,uTime,uFlash; uniform sampler2D uNoise; ${GL_SKYFN}
       float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
       void main(){ vec3 d=normalize(vD); vec3 e=normalize(vec3(d.x,max(d.y,0.),d.z)); vec2 u=skyUV(e); vec2 tx=.8/vec2(textureSize(uSkyA,0)); vec4 s=vec4(0.); for(int k=0;k<4;k++){ vec2 o=k==0?vec2(tx.x,tx.y*.35):k==1?vec2(-tx.x,-tx.y*.35):k==2?vec2(-tx.x*.35,tx.y):vec2(tx.x*.35,-tx.y); s+=.25*mix(textureLod(uSkyA,u+o,0.),textureLod(uSkyB,u+o,0.),uSkyMix); } vec3 c=s.rgb; float T=s.a*s.a;

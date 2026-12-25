@@ -48,7 +48,7 @@ const U = {
   uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new V3(1, 1, 1) }, uAmb: { value: new V3(.5, .5, .5) },
   uFog: { value: new V3(.00012, 320, 1) }, // yoğunluk, yükseklik, güç
   uWind: { value: new THREE.Vector4(1.6, .6, 0, 0) }, // x,z hız (m/s) · sağanak 0-1 · akış evresi
-  uLM: { value: null }, uLMRect: { value: new V3(0, 0, 256) }, uFlash: { value: 0 },
+  uSnow: { value: 0 }, uLM: { value: null }, uLMRect: { value: new V3(0, 0, 256) }, uFlash: { value: 0 },
 };
 const Wind = { x: 1.6, z: .6, s: 1.7, a: .36, g: 0, t: 0, base: 1.8 }; // rüzgâr: her şey aynı esintiyi kullanır
 let scene, camera, renderer;

@@ -5,7 +5,7 @@ vec2 skyUV(vec3 d){ if(abs(d.x)<2e-5) d.x=2e-5; if(abs(d.z)<2e-5) d.z=2e-5; retu
 vec3 skyL(vec3 d,float l){ vec2 u=skyUV(d); return mix(textureLod(uSkyA,u,l).rgb,textureLod(uSkyB,u,l).rgb,uSkyMix); }
 `;
 const GL_COMMON = /* glsl */`
-uniform float uTime,uNight,uWet,uRain,uFlash; uniform sampler2D uNoise,uLM; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect;
+uniform float uTime,uNight,uWet,uRain,uFlash,uSnow; uniform vec4 uWind; uniform sampler2D uNoise,uLM; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect;
 ${GL_SKYFN}
 varying vec3 vW;
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
@@ -18,6 +18,8 @@ vec3 mlFog(vec3 c){
   float f=(1.-exp(-od))*uFog.z;
   return mix(c, skyL(normalize(vec3(d.x,max(d.y,0.)*.6+.035,d.z)),4.), f);
 }
+// kar örtüsü: kuzeyde yüksekliğe bağlı kalıcı kar + kar yağışıyla her yere inen ince örtü
+float mlSnow(vec3 w,float ny){ if(ny<.28||w.z>-2450.&&uSnow<.004) return 0.; float n=texture2D(uNoise,w.xz*.021).r; float l=mix(900.,26.,smoothstep(-2500.,-3080.,w.z)); return max(smoothstep(-18.,30.,w.y-l+(n-.5)*56.),smoothstep(.0,.5,uSnow*1.3-n*.55+.02))*smoothstep(.28,.62,ny); }
 vec3 mlLamp(vec3 N){
   vec2 p=(vW.xz-uLMRect.xy)/uLMRect.z; float e=max(abs(p.x),abs(p.y)); if(e>1.) return vec3(0.);
   vec4 t=texture2D(uLM,p*.5+.5); float s=t.r+t.g+t.b; if(s<.0008) return vec3(0.);
@@ -88,7 +90,7 @@ function mlMat(params, h = {}) {
       .replace('#include <common>', '#include <common>\n' + GL_COMMON + (h.fPars || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\nfloat gRefl=0.; float gAO=1.;\n' + (h.fColor || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (h.fRough || ''))
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (h.fNormal || ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (h.fNormal || '') + (h.snow === 0 ? '' : `\n{ float sn=mlSnow(vW,dot(viewMatrix[1].xyz,normal))*(${h.snow || '1.'}); if(sn>.002){ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87)*(.84+.22*texture2D(uNoise,vW.xz*.7).g),sn); roughnessFactor=mix(roughnessFactor,.66,sn); metalnessFactor*=1.-sn; gRefl*=1.-sn; } }`))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (h.fEmis || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO; reflectedLight.indirectDiffuse+=material.diffuseColor*uSunCol*max(uSunDir.y,0.)*vec3(.040,.035,.028)*gAO;
