@@ -1,7 +1,7 @@
 // ---------- Ortak GLSL ve malzeme fabrikası ----------
 const GL_SKYFN = /* glsl */`
 uniform sampler2D uSkyA,uSkyB; uniform float uSkyMix;
-vec2 skyUV(vec3 d){ return vec2(atan(d.z,d.x)*.15915494+.5, sqrt(asin(clamp(d.y,.0004,1.))*.63661977)); }
+vec2 skyUV(vec3 d){ if(abs(d.x)<2e-5) d.x=2e-5; if(abs(d.z)<2e-5) d.z=2e-5; return vec2(atan(d.z,d.x)*.15915494+.5, sqrt(asin(clamp(d.y,.0004,1.))*.63661977)); }
 vec3 skyL(vec3 d,float l){ vec2 u=skyUV(d); return mix(textureLod(uSkyA,u,l).rgb,textureLod(uSkyB,u,l).rgb,uSkyMix); }
 `;
 const GL_COMMON = /* glsl */`

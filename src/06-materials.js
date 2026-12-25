@@ -14,7 +14,7 @@ const Mats = {
       fPars: BUMP + /* glsl */`
       varying vec3 vFP,vT,vDm; flat varying vec4 vS; flat varying vec3 vA,vB; float fR,fM,fG; vec3 fE; vec2 fB;
       vec3 room(vec2 f,vec2 cs,vec2 id,vec3 v,float lit,float sd){
-        float h=h21(id+sd),D=3.6+3.*h; vec3 d=vec3(v.xy,max(-v.z,.03)); float tx=((d.x>0.?cs.x:0.)-f.x)/(abs(d.x)<1e-4?1e-4:d.x),ty=((d.y>0.?cs.y:0.)-f.y)/(abs(d.y)<1e-4?1e-4:d.y),tz=D/d.z; float t=min(min(tx,ty),tz); vec3 q=vec3(f,0.)+d*t;
+        float h=h21(id+sd),D=3.6+3.*h; vec3 d=vec3(v.xy,max(-v.z,.03)); float tx=((d.x>0.?cs.x:0.)-f.x)/(d.x>0.?max(d.x,1e-4):min(d.x,-1e-4)),ty=((d.y>0.?cs.y:0.)-f.y)/(d.y>0.?max(d.y,1e-4):min(d.y,-1e-4)),tz=D/d.z; float t=min(min(tx,ty),tz); vec3 q=vec3(f,0.)+d*t;
         vec3 wc=mix(mix(vec3(.62,.5,.38),vec3(.5,.55,.58),step(.4,h)),mix(vec3(.7,.62,.52),vec3(.55,.32,.28),step(.85,h)),step(.65,h)); vec3 c=wc;
         if(t==tz){ vec2 g=q.xy/cs; float k=h21(id*3.1+sd); c*=mix(1.,.35,ivl(g.x,k*.6,k*.6+.3,.03)*ivl(g.y,0.,.42+.3*k,.03)); c=mix(c,vec3(.25+.6*k,.3,.65-.5*k),ivl(g.x,.55,.85,.02)*ivl(g.y,.5,.78,.02)*step(.45,k)); }
         else if(t==ty){ c=d.y>0.?vec3(.8)+lit*3.*smoothstep(.9,.2,length(q.xz-vec2(cs.x*.5,D*.45))):vec3(.23,.17,.12)*(.8+.4*step(.5,fract(q.x*1.7))); } else c*=.78;
