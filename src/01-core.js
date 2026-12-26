@@ -1,7 +1,7 @@
 // ---------- MORES LIFE : çekirdek yardımcılar ----------
 const V3 = THREE.Vector3, V2 = THREE.Vector2, M4 = THREE.Matrix4, QT = THREE.Quaternion, C3 = THREE.Color;
 const PI = Math.PI, TAU = PI * 2;
-const { sin, cos, abs, min, max, floor, sqrt, exp, atan2, sign, hypot, pow, round, ceil } = Math;
+const { sin, cos, abs, min, max, floor, sqrt, exp, atan2, sign, hypot, tan, pow, round, ceil } = Math;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const sat = x => x < 0 ? 0 : x > 1 ? 1 : x;
 const lerp = (a, b, t) => a + (b - a) * t;
