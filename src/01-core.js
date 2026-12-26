@@ -43,7 +43,7 @@ const IS_TOUCH = matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(loca
 
 // Tüm malzemelerin paylaştığı uniform'lar
 const U = {
-  uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 },
+  uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uRm: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) },
   uNoise: { value: null }, uSkyA: { value: null }, uSkyB: { value: null }, uSkyMix: { value: 0 },
   uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new V3(1, 1, 1) }, uAmb: { value: new V3(.5, .5, .5) },
   uFog: { value: new V3(.00012, 320, 1) }, // yoğunluk, yükseklik, güç

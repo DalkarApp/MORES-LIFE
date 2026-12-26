@@ -131,6 +131,7 @@ const Weather = {
     const d = this.hz + dawn * (1 - sat(this.hz / .002)), sy = .25 + .75 * max(0, Sky.lightDir.y), nb = U.uNight.value * .012; H.set((A.x * .62 + S.x * .052 * sy + nb * 1.3) * lerp(1, 1.16, k), (A.y * .62 + S.y * .052 * sy + nb) * lerp(1, .76, k), (A.z * .60 + S.z * .052 * sy + nb * .8) * lerp(1, .44, k), d); const hh = d > this.hz ? 60 : this.hh; U.uHp.value.set(1 / hh, d * hh * exp(-y / hh)); Sky.hz = sat(this.hz / .009);
   },
   update(dt) {
+    { const c = camera.position; let b = null, bd = 60; for (const q of Rooms.L) { if (q.x1 - q.x0 > 120) continue; const d = -rin(c.x, c.z, q.x0, q.x1, q.z0, q.z1); if (d < bd) { bd = d; b = q; } } if (b) U.uRm.value.set(b.x0, b.x1, b.z0, b.z1); else U.uRm.value.setScalar(1e9); }
     this.t -= dt; if (this.t <= 0) { this.set(this.pick()); this.t = 'sis kum tipi hortum kar'.includes(this.k) ? rnd.r(80, 125) : rnd.r(110, 230); }
     const w = this.T[this.k], R = U.uRain, st = smooth(.10, .45, Sky.storm); R.value += clamp((w.r || 0) * st - R.value, -dt * .09, dt * .09); if (R.value < .003) R.value = 0; this.pS = this.pS || 0; this.pD = this.pD || 0; this.pS += clamp((w.sn || 0) * st - this.pS, -dt * .08, dt * .08); this.pD += clamp((w.sd || 0) - this.pD, -dt * .10, dt * .07);
     U.uWet.value += clamp((R.value > .05 ? 1 : this.snow > .1 && this.pS < .1 ? .55 : 0) - U.uWet.value, -dt * .011, dt * .05); this.snow = sat(this.snow + (this.pS > .1 ? dt / 60 * this.pS : -dt / 75)); U.uSnow.value = this.snow;

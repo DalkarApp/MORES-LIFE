@@ -32,7 +32,7 @@ class Batch {
       this.o.attrs.forEach(([n, s], i) => g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(c.a[i]), s))); g.boundingSphere = this.geo.boundingSphere || (this.geo.computeBoundingSphere(), this.geo.boundingSphere);
       const m = new THREE.InstancedMesh(g, this.mat, 0); m.count = c.n; m.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(c.m), 16); if (c.t.length) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c.t), 3);
       m.castShadow = this.o.shadow; m.receiveShadow = this.o.recv; if (this.o.depth) m.customDepthMaterial = this.o.depth; m.computeBoundingSphere(); m.matrixAutoUpdate = false; m.frustumCulled = true; scene.add(m); this.meshes.set(k, m);
-      m.userData = { x: m.boundingSphere.center.x, z: m.boundingSphere.center.z, r: m.boundingSphere.radius, b: this }; Vis.list.push(m);
+      m.userData = { x: m.boundingSphere.center.x, z: m.boundingSphere.center.z, r: m.boundingSphere.radius, b: this }; if (this.geo.userData.lod) m.userData.lod = this.geo.userData.lod; Vis.list.push(m);
     }
     this.ch.clear();
   }
@@ -43,7 +43,7 @@ Batch._m = new M4(); Batch._p = new V3(); Batch._q = new QT(); Batch._e = new TH
 // Uzaklığa göre görünürlük
 const Vis = {
   list: [], t: 0, x: 1e9, z: 0,
-  update(dt, x, z, force) { this.t -= dt; if (this.t > 0 && !force && dist2(x, z, this.x, this.z) < 60) return; this.t = .3; this.x = x; this.z = z; for (const m of this.list) { const u = m.userData, o = u.b.o, d = max(0, dist2(x, z, u.x, u.z) - u.r), L = o.dist ? Q.detail * o.dist : Q.view; m.visible = d < L; if (u.lod && m.visible) { const q = d < Q.view * .24 ? 0 : d < Q.view * .55 ? 1 : 2; if (q !== u.lq) { u.lq = q; m.geometry.setIndex(u.lod[q]); } } if (o.shadow) m.castShadow = d < 420; } },
+  update(dt, x, z, force) { this.t -= dt; if (this.t > 0 && !force && dist2(x, z, this.x, this.z) < 60) return; this.t = .3; this.x = x; this.z = z; for (const m of this.list) { const u = m.userData, o = u.b.o, d = max(0, dist2(x, z, u.x, u.z) - u.r), L = o.dist ? Q.detail * o.dist : Q.view; m.visible = d < L; if (u.lod && m.visible) { const q = o.lod ? d < o.lod * [.4, .7, 1, 1.8][Q.level] ? 0 : d < o.lod * [5, 6, 7.5, 11][Q.level] ? 1 : 2 : d < Q.view * .24 ? 0 : d < Q.view * .55 ? 1 : 2; if (q !== u.lq) { u.lq = q; m.geometry.setIndex(u.lod[q]); } } if (o.shadow) m.castShadow = d < 420; } },
 };
 // Serbest üçgen ağları bölgelere ayır (yol, blok)
 class TriMesh {
@@ -59,22 +59,6 @@ function unitGeos() {
   const pr = new GB(); { const a = [-.5, 0, .5], B = [.5, 0, .5], d = [-.5, 0, -.5], e = [.5, 0, -.5], t = [-.5, 1, 0], s = [.5, 1, 0]; pr.quad(a, B, s, t).quad(e, d, t, s).tri(d, a, t).tri(B, e, s); } GEO.prism = pr.build(); { const u = GEO.prism.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0, 0); }
   const py = new GB(); { const a = [-.5, 0, .5], B = [.5, 0, .5], d = [-.5, 0, -.5], e = [.5, 0, -.5], t = [-.22, 1, 0], s = [.22, 1, 0]; py.quad(a, B, s, t).quad(e, d, t, s).tri(d, a, t).tri(B, e, s); } GEO.hip = py.build(); { const u = GEO.hip.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0, 0); }
   const dm = new THREE.SphereGeometry(.5, 28, 12, 0, TAU, 0, PI / 2); { const u = dm.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0, 0); } dm.scale(1, 2, 1); GEO.dome = dm;
-}
-// ----- Ağaçlar -----
-const BARK = [100 / 1024, 256 / 1024];
-function frond(g, len, droop, w, seg, yaw, pitch, y0, uvc = 0) {
-  const u0 = .008, v0 = 0; const pts = []; let a = pitch, x = 0, y = y0; for (let i = 0; i <= seg; i++) { pts.push([x, y, a]); x += cos(a) * len / seg; y += sin(a) * len / seg; a -= droop / seg * (1 + i * .22); }
-  const cy = cos(yaw), sy = sin(yaw), P = (r, h, s) => [r * cy - s * sy, h, r * sy + s * cy];
-  for (let i = 0; i < seg; i++) { const [xa, ya, aa] = pts[i], [xb, yb, ab] = pts[i + 1], ta = i / seg, tb = (i + 1) / seg; for (const s of [-1, 1]) { const fold = .42; const A = P(xa, ya, 0), B = P(xb, yb, 0), C = P(xb - sin(ab) * 0, yb - w * fold, s * w), D = P(xa, ya - w * fold, s * w); const n = [cy * -.25 + -s * sy * .25, .93, sy * -.25 + s * cy * .25]; const ua = u0 + ta * .485, ub = u0 + tb * .485, vm = .25, ve = s > 0 ? .5 : 0; g.ff = [1, 1, ta]; const k0 = g.p.length / 3; g.tri(A, B, C, [ua, vm], [ub, vm], [ub, ve], n); g.tri(A, C, D, [ua, vm], [ub, ve], [ua, ve], n); for (let q = 0; q < 6; q++) g.f[(k0 + q) * 3 + 2] = [ta, tb, tb, ta, tb, ta][q]; } }
-}
-function treeGeos() {
-  const R = RNG(31);
-  const palm = (h, lean, n, seg) => { const g = new GB(), P = []; for (let i = 0; i <= 5; i++) { const t = i / 5; P.push(new V3(lean * t * t, h * t, 0)); } g.mat(0x8d7a63); g.ff = [0, 1, 0]; const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 9, 1, 7), pp = tg.attributes.position; for (let i = 0; i < pp.count; i++) { const t = floor(i / 8) / 9, c = new V3(lean * t * t, h * t, 0), r = lerp(.23, .13, t) * (1 + (t < .12 ? (.12 - t) * 5 : 0)); pp.setXYZ(i, c.x + (pp.getX(i) - c.x) * r, c.y + (pp.getY(i) - c.y) * r, pp.getZ(i) * r); } tg.computeVertexNormals(); g.geo(tg, BARK); g.push(lean, h, 0); g.mat(0x6d5a3e); g.push(0, -.15, 0, 0, 0, 0, [1, 1.7, 1]).geo(new THREE.SphereGeometry(.24, 7, 5), BARK).pop(); for (let i = 0; i < n; i++) { const t = i / n, d = .72 + R() * .35; g.col = [d, d * (.95 + R() * .12), d * .9]; frond(g, 2.7 + R() * .8, 1.25 + R() * .4 + (1 - t) * .5, .62, seg, i * 2.39996 + R() * .3, lerp(-.55, 1.15, t) + R() * .15, .12); } return g.pop().build(true); };
-  const cards = (g, cx, cy, cz, rx, ry, rz, n, s, cell) => { const uu = [(cell % 2) * .5 + .004, floor(cell / 2) * .5 + .004, (cell % 2) * .5 + .496, floor(cell / 2) * .5 + .496]; for (let i = 0; i < n; i++) { const t = (i + .5) / n, ph = Math.acos(1 - 1.72 * t), th = i * 2.39996, q = .62 + .38 * R(), nx = sin(ph) * cos(th), ny = cos(ph), nz = sin(ph) * sin(th), x = cx + nx * rx * q, y = cy + ny * ry * q, z = cz + nz * rz * q, z0 = s * (.75 + R() * .5), ax = R() * TAU, tl = R.r(-.7, .7); const a = new V3(cos(ax), tl * .5, sin(ax)).normalize(), b = new V3(-sin(ax) * tl, 1, cos(ax) * tl).normalize(); const p = (u, v) => [x + a.x * u + b.x * v, y + a.y * u + b.y * v, z + a.z * u + b.z * v]; const sh = (.42 + .58 * smooth(-.9, .8, ny)) * (.7 + .3 * q) * R.r(.85, 1.15); g.col = [sh * R.r(.9, 1.15), sh, sh * .9]; g.ff = [1, .6, .6]; const l = hypot(nx, ny + .45, nz); g.quad(p(-z0, -z0), p(z0, -z0), p(z0, z0), p(-z0, z0), uu, [nx / l, (ny + .45) / l, nz / l]); } };
-  const broad = (h, r, n) => { const g = new GB(); g.mat(0x57493a); g.ff = [0, .4, 0]; g.push(0, h * .25, 0).geo(new THREE.CylinderGeometry(.15, .3, h * .5, 7), BARK).pop(); for (let i = 0; i < 4; i++) { g.push(0, h * .46, 0, .6, i * 1.7 + .4).push(0, h * .13, 0).geo(new THREE.CylinderGeometry(.06, .13, h * .3, 5), BARK).pop().pop(); } cards(g, 0, h * .7, 0, r, h * .3, r, n, 1.05, 1); return g.build(true); };
-  const pine = (h, tiers, per) => { const g = new GB(); g.mat(0x4b3a2c); g.ff = [0, .5, 0]; g.push(0, h * .5, 0).geo(new THREE.CylinderGeometry(.04, .24, h, 6), BARK).pop(); for (let i = 0; i < tiers; i++) { const t = i / tiers, y = h * lerp(.16, .93, t), L = lerp(2.9, .55, pow(t, .85)); for (let k = 0; k < per; k++) { const a = k / per * TAU + i * 1.3, c = cos(a), s = sin(a), w = L * .55, d = .55 + .45 * t + R() * .15; g.col = [d, d, d]; g.ff = [1, .5, .5]; const P = (r, sd, dy) => [c * r - s * sd, y + dy, s * r + c * sd]; g.quad(P(0, -w, .1), P(L, -w, -L * .42), P(L, w, -L * .42), P(0, w, .1), [.004, .504, .496, .996], [c * .45, .85, s * .45]); } } return g.build(true); };
-  const bush = () => { const g = new GB(); for (let i = 0; i < 4; i++) { const a = i * PI / 4, c = cos(a), s = sin(a); g.col = [.95, .95, .95]; g.ff = [1, .5, .25]; g.quad([-c, -.03, -s], [c, -.03, s], [c, 1.55, s], [-c, 1.55, -s], [.504, .996, .996, .504], [0, 1, 0]); } return g.build(true); };
-  GEO.palmA = palm(8.6, 1.1, 19, 5); GEO.palmB = palm(11.5, .5, 21, 5); GEO.palmC = palm(5.2, 1.9, 17, 5); GEO.tree = broad(8.2, 3.1, 74); GEO.tree2 = broad(6.2, 2.5, 56); GEO.pine = pine(12.5, 9, 6); GEO.bush = bush();
 }
 // ----- Sokak eşyaları -----
 function propGeos() {

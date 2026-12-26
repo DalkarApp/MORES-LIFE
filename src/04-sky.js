@@ -103,7 +103,7 @@ const Sky = {
     const isSun = this.elev > -.035, T = this.transmit(this.sunDir), f = smooth(-.035, .02, this.elev), st = (1 - this.storm * .88) * (1 - .55 * this.hz);
     const c = this.sun.color;
     if (isSun) { c.setRGB(T[0] * f, T[1] * f, T[2] * f); this.sun.intensity = SUN_E * st; this.lightDir.copy(this.sunDir); if (this.lightDir.y < .03) { this.lightDir.y = .03; this.lightDir.normalize(); } }
-    else { c.setRGB(.42, .56, 1); this.sun.intensity = .62 * smooth(-.035, -.16, this.elev) * smooth(.0, .15, this.moonDir.y) * st; this.lightDir.copy(this.moonDir); if (this.lightDir.y < .12) { this.lightDir.y = .12; this.lightDir.normalize(); } }
+    else { c.setRGB(.50, .62, .96); this.sun.intensity = .74 * smooth(-.035, -.16, this.elev) * smooth(.0, .15, this.moonDir.y) * st; this.lightDir.copy(this.moonDir); if (this.lightDir.y < .12) { this.lightDir.y = .12; this.lightDir.normalize(); } }
     U.uSunDir.value.copy(this.lightDir); U.uSunCol.value.set(c.r, c.g, c.b).multiplyScalar(this.sun.intensity);
     this.dome.material.uniforms.uSunC.value.set(T[0], T[1], T[2]).multiplyScalar(SUN_E * f);
     const day = smooth(-.12, .3, this.elev); U.uAmb.value.set(lerp(.012, .85, day), lerp(.016, 1.0, day), lerp(.034, 1.25, day)).multiplyScalar(1 - this.storm * .5);
