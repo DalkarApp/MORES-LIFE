@@ -75,7 +75,7 @@ const Weapons = Object.assign({}, WT, {
         this.impact(h, D, hx, hy, hz, dm, W, who);
       }
     }
-    if (me) { Peds.scare(m.x, m.z, W.c > 2 ? 70 : 52); Law.crime(.14, m.x, m.z, 1); }
+    if (me) { Peds.scare(m.x, m.z, W.c > 2 ? 70 : 52); Law.crime(.14, m.x, m.z, 1, 'ates'); }
   },
   impact(h, D, hx, hy, hz, dm, W, who) {
     const me = who === G.player;
