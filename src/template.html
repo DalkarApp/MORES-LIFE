@@ -9,11 +9,11 @@
 <canvas id="gl"></canvas>
 <div id="fade"></div>
 <div id="hud">
-  <div id="tr"><div id="money">₺0</div><div id="dm"></div><div id="stars"><i></i><i></i><i></i><i></i><i></i></div><div id="wep"><canvas id="wic" width="264" height="96"></canvas><div><b></b><span></span></div></div></div>
+  <div id="tr"><div id="money">₺0</div><div id="dm"></div><div id="stars"><i></i><i></i><i></i><i></i><i></i></div><div id="wep"><canvas id="wic" width="264" height="96"></canvas><div><b></b><span></span></div></div><div id="mslc"></div></div>
   <div id="tl"><div id="clock"></div><div id="race"></div><div id="timer"></div></div>
   <div id="mm"><canvas id="map" width="440" height="300"></canvas><div id="bars"><i class="hp"><b></b></i><i class="ar"><b></b></i><i class="nx"><b></b></i></div><div id="place"><b></b><span></span></div></div>
   <div id="spd"><canvas id="dial" width="360" height="360"></canvas><b id="kmh">0</b><span id="unit">km/s</span><em id="gear">1</em></div>
-  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="scope"></div><div id="hm"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="fly"><i id="gret"></i><i id="lockb"></i><div id="flw"></div></div><div id="scope"></div><div id="hm"></div>
   <div id="goal"></div><div id="sub"></div><div id="prompt"></div><div id="prog"><span></span><i><u></u></i></div><div id="tip"></div><div id="radio"><b></b><span></span></div><div id="car"><b></b><span></span></div><div id="toasts"></div><div id="count"></div>
 </div>
 <div id="tc">
@@ -40,6 +40,9 @@
   <button data-t="yl" data-m="heli plane" data-i="yl" class="t" style="--r:190;--b:18;--w:58" aria-label="Sola dön"></button>
   <button data-t="yr" data-m="heli plane" data-i="yr" class="t" style="--r:122;--b:18;--w:58" aria-label="Sağa dön"></button>
   <button data-t="fire" data-m="heli plane" data-i="fire" class="t vg hot" style="--r:124;--b:92;--w:72"><span>ATEŞ</span></button>
+  <button data-t="fire" data-m="plane" data-i="flare" class="t sm" style="--r:124;--b:92;--w:64"><span>DUMAN</span></button>
+  <button data-t="msl" data-m="heli plane" data-i="msl" class="t vg" style="--r:208;--b:82;--w:56"><span>FÜZE</span></button>
+  <button data-t="horn" data-m="heli plane" data-i="flare" class="t vg" style="--l:196;--b:18;--w:54"><span>FİŞEK</span></button>
   <button data-t="enter" data-e="1" data-c="5" data-m="*" data-i="door" class="t ctx b5" style="--r:200;--b:142;--w:66"><span>BİN</span></button>
   <button data-t="use" data-e="1" data-c="6" data-m="*" data-i="use" class="t ctx b6" style="--r:112;--b:204;--w:66"><span>KULLAN</span></button>
 </div>

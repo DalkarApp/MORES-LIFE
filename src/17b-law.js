@@ -41,7 +41,7 @@ const Law = {
   reset() { this.heat = this.stars = this.lost = this.bust = this.hot = this.calm = this.surr = this.ban = this.seen = this.sayT = 0; this.heli = null; this.bt = 14; for (const s of this.spk) scene.remove(s.m); this.spk.length = 0; },
   // sorumlu kuvvet: denizde sahil güvenlik, kır ve kasabada jandarma, şehirde polis
   force() {
-    const P = G.player, p = P.p, v = P.veh; if (!(v && v.t.heli)) { if (v && v.t.boat) return 'sahil'; if (World.hAt(World.H, p.x, p.z) < SEA - 1.2 && (P.swim || !World.near(p.x, p.z, 30))) return 'sahil'; }
+    const P = G.player, p = P.p, v = P.veh; if (!(v && v.t.air)) { if (v && v.t.boat) return 'sahil'; if (World.hAt(World.H, p.x, p.z) < SEA - 1.2 && (P.swim || !World.near(p.x, p.z, 30))) return 'sahil'; }
     const z = World.zone(p.x, p.z); return z === 'country' || z === 'town' || z === 'base' || z === 'prison' ? 'jandarma' : 'polis';
   },
   // k: ağırlık · lv: olayın en az yıldızı · why: telsiz anonsu
@@ -98,7 +98,7 @@ const Law = {
   sees(L) {
     const P = G.player.p; for (const v of L) { const d = dist2(v.p.x, v.p.z, P.x, P.z); if (d < 32 || d < 100 && this.los(v.p.x, v.p.y + 1.6, v.p.z)) return 1; }
     for (const p of G.peds) if (p.cop && p.st !== 'dead' && p.st !== 'down') { const d = dist2(p.p.x, p.p.z, P.x, P.z); if (d < (p.post && p.post.hold ? 130 : 65) && (p.los || d < 12)) return 1; }
-    const h = this.heli; return h && !h.dead && dist2(h.p.x, h.p.z, P.x, P.z) < 85 && this.los(h.p.x, h.p.y - 1.5, h.p.z) ? 1 : 0;
+    for (const f of Air.foes) if (!f.dead && dist2(f.p.x, f.p.z, P.x, P.z) < 1900) return 1; const h = this.heli; return h && !h.dead && dist2(h.p.x, h.p.z, P.x, P.z) < 85 && this.los(h.p.x, h.p.y - 1.5, h.p.z) ? 1 : 0;
   },
   los(x, y, z) { const P = G.player.p, dx = P.x - x, dy = P.y + 1.2 - y, dz = P.z - z, d = hypot(dx, dy, dz) || 1; return Col.ray(x, y, z, dx / d, dy / d, dz / d, d) >= d - 1 && !Weapons.smoked(x, y, z, P.x, P.y + 1.2, P.z); },
   update(dt) {
@@ -109,17 +109,17 @@ const Law = {
       else if (Jail.on === 2 || this.ban > 5) this.lost = 0; else { this.lost += this.met ? dt : dt * .45; if (this.lost > 11 + s * 2) { UI.toast(`${KOL[this.who].n} izini kaybetti`, 'good'); this.clear(); Missions.ev('evade'); } }
       if ((this.t -= dt) <= 0) this.dispatch(L); if ((this.nct -= dt) <= 0) { this.nct = .3; this.nc = 99; for (const p of G.peds) if (p.cop && p.st !== 'dead' && p.st !== 'down' && !(p.post && p.post.hold)) this.nc = min(this.nc, dist2(p.p.x, p.p.z, P.p.x, P.p.z)); }
       if (this.nc < 24 && !V && !P.swim && !this.surr && this.stars) Game.act({ x: P.p.x, z: P.p.z, y: P.p.y, r: 1, n: 'Teslim ol', hid: 1, pri: -1, f: () => { P.equip('yumruk'); this.surr = 1; UI.toast('Ellerini kaldırdın · kıpırdarsan bozulur'); } });
-      if (s >= 3 && V && !V.t.heli && !V.t.boat && V.v.length() > 11 && this.seen && (this.bt -= dt) <= 0) this.bt = this.block() ? rnd.r(26, 42) : 3;
+      if (s >= 3 && V && !V.t.air && !V.t.boat && V.v.length() > 11 && this.seen && (this.bt -= dt) <= 0) this.bt = this.block() ? rnd.r(26, 42) : 3;
     }
     if (this.bust > 0 && G.fc - (this.cfc || 0) > 3) this.bust = max(0, this.bust - dt * .7);
     if (this.heli) this.flyHeli(dt); this.spikes(dt);
     for (const v of L) { const D = v.driver, d = dist2(v.p.x, v.p.z, P.p.x, P.p.z); if (D.leave || d > (D.boat ? 480 : s > 2 ? 420 : 340)) { this.goHome(v, D, d); continue; } D.boat ? this.driveBoat(v, D, d, dt) : this.drive(v, D, d, dt); if (v.t.arm) this.turret(v, D, d, dt); }
   },
   dispatch(L) {
-    this.t = 2.2; const s = this.stars, P = G.player, V = P.veh, air = V && V.t.heli && V.p.y - World.ground(V.p.x, V.p.z, V.p.y) > 20; this.who = this.force(); let n = 0; for (const v of L) if (!v.driver.leave) n += v.driver.seats || 1; for (const p of G.peds) if (p.cop && !p.post && p.st !== 'dead' && dist2(p.p.x, p.p.z, P.p.x, P.p.z) < 140) n++;
+    this.t = 2.2; const s = this.stars, P = G.player, V = P.veh, air = V && V.t.air && V.p.y - World.ground(V.p.x, V.p.z, V.p.y) > 20; this.who = this.force(); let n = 0; for (const v of L) if (!v.driver.leave) n += v.driver.seats || 1; for (const p of G.peds) if (p.cop && !p.post && p.st !== 'dead' && dist2(p.p.x, p.p.z, P.p.x, P.p.z) < 140) n++;
     const go = this.seen || !this.met, C = L.filter(v => !v.driver.boat).length, B = L.length - C, k = Q.level ? 1 : .75, sea = this.who === 'sahil'; if (sea && go && B < [0, 1, 1, 2, 3, 3][s]) this.spawnBoat();
-    if (go && (!sea || this.nor > 2) && C < (air || sea ? 1 : [0, 1, 2, 4, 5, 7][s] * k)) { const id = this.pick(L); if (n + (id === 'police' || id === 'avci' ? 2 : 3) <= max(3, [0, 3, 6, 9, 12, 15][s] * k)) this.spawnCar(id); }
-    if (!this.heli && this.seen && G.t > (this.hw || 0) && (s >= 3 || s >= 2 && (air || this.nor > 2))) this.mkHeli();
+    if (go && (!sea || this.nor > 2) && !(V && V.t.plane && V.v.length() > 45) && C < (air || sea ? 1 : [0, 1, 2, 4, 5, 7][s] * k)) { const id = this.pick(L); if (n + (id === 'police' || id === 'avci' ? 2 : 3) <= max(3, [0, 3, 6, 9, 12, 15][s] * k)) this.spawnCar(id); }
+    if (!this.heli && this.seen && !(V && V.t.plane && V.v.length() > 45) && G.t > (this.hw || 0) && (s >= 3 || s >= 2 && (air || this.nor > 2))) this.mkHeli();
   },
   goHome(v, D, d) { D.leave = 1; v.siren = 0; v.thr = .3; v.brk = 0; if (d > 120) return Traffic.rm(v); if (D.boat || D.path) return; const n = World.near(v.p.x, v.p.z, 60); if (!n) return; const o = World.at(n.e, n.s, {}), dir = v.f.x * o.dx + v.f.z * o.dz > 0 ? 1 : -1; Traffic.drive(v, n.e, dir, 0, clamp(Lane.dist(n.e, dir, n.s), Lane.start(n.e, dir), Lane.end(n.e, dir) - 2)); v.driver.cop = 0; v.driver.leave = 0; v.driver.patrol = 1; },
   // takip sürüşü
@@ -171,7 +171,7 @@ const Law = {
   spikes(dt) {
     const v = G.player.veh, c = camera.position; for (let i = this.spk.length - 1; i >= 0; i--) {
       const q = this.spk[i], d = dist2(q.x, q.z, c.x, c.z); if ((q.t -= dt) < 0 && d > 90 || d > 420) { scene.remove(q.m); this.spk.splice(i, 1); continue; } if (d < 150) for (const s of [-1, 1]) if ((G.t * 2 + s * .25) % 1 < .5) Glow.add(q.x - q.dz * q.w * s, q.y + .25, q.z + q.dx * q.w * s, .35, 3, .25, .1);
-      if (!v || v.t.boat || v.t.heli || v.flat || v.t.arm) continue; const x = v.p.x - q.x, z = v.p.z - q.z; if (abs(x * q.dx + z * q.dz) > 1.7 || abs(z * q.dx - x * q.dz) > q.w + v.t.W * .4 || v.v.length() < 2 || !v.gnd) continue;
+      if (!v || v.t.boat || v.t.air || v.flat || v.t.arm) continue; const x = v.p.x - q.x, z = v.p.z - q.z; if (abs(x * q.dx + z * q.dz) > 1.7 || abs(z * q.dx - x * q.dz) > q.w + v.t.W * .4 || v.v.length() < 2 || !v.gnd) continue;
       v.flat = 1; v.w.y += rnd.r(-1.4, 1.4); Snd.noise(v.p, { f0: 1800, f1: 120, d: .3, g: .8 }); FXS.sparks(v.p.x, v.p.y + .2, v.p.z, 14, v.v.x, v.v.z); UI.toast('Lastikler patladı! Garajda onarılır', 'warn'); G.shake = max(G.shake || 0, .5);
     }
     if (v && v.flat && v.gnd && v.v.length() > 7 && rnd() < dt * 26) { const s = rnd.chance(.5) ? 1 : -1, l = rnd.chance(.5) ? v.t.fo : v.t.ro; FXS.sparks(v.p.x + v.r.x * s * v.t.W * .42 + v.f.x * l, v.p.y + .08, v.p.z + v.r.z * s * v.t.W * .42 + v.f.z * l, 2, v.v.x, v.v.z); }
