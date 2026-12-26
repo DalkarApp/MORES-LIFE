@@ -1,21 +1,5 @@
 // ---------- Su, çimen, ışık haritası, ışık haleleri ----------
 const GL_HT = /* glsl */`uniform sampler2D uHT; float hgt(vec2 w){ vec2 u=clamp((w+${HALF}.)/${HC}.,0.,${HN - 1}.999),i=floor(u),f=u-i; ivec2 p=ivec2(i); float a=texelFetch(uHT,p,0).r,b=texelFetch(uHT,min(p+ivec2(1,0),ivec2(${HN - 1})),0).r,c=texelFetch(uHT,min(p+ivec2(0,1),ivec2(${HN - 1})),0).r,d=texelFetch(uHT,min(p+ivec2(1,1),ivec2(${HN - 1})),0).r; return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }\n`;
-const Water = {
-  init() {
-    const g = new THREE.PlaneGeometry(26000, 26000, 1, 1); g.rotateX(-PI / 2); const uni = Object.assign({ uHT: { value: City.hTex } }, U);
-    this.mat = new THREE.ShaderMaterial({ uniforms: uni, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: GL_COMMON + GL_HT + /* glsl */`
-      void main(){ vec2 w=vW.xz; vec3 V=cameraPosition-vW; float L=length(V); V/=L; float d=max(abs(w.x),abs(w.y))<${HALF}.?-hgt(w):14.; if(d<-1.6) discard; float deep=smoothstep(1.,9.,d); float t=uTime;
-        vec2 n=vec2(0.); float am=1.+uWet*.9; n+=(vec2(texture2D(uNoise,w*.0061+t*vec2(.0042,.0021)).r,texture2D(uNoise,w*.0061+.37+t*vec2(.0042,.0021)).r)-.5)*.62*deep; n+=(vec2(texture2D(uNoise,w*.021-t*vec2(.006,.009)).r,texture2D(uNoise,w*.021+.31-t*vec2(.006,.009)).r)-.5)*.55; float f1=clamp(1.3-L*.0035,0.,1.); n+=(vec2(texture2D(uNoise,w*.085+t*vec2(.021,-.013)).r,texture2D(uNoise,w*.085+.23+t*vec2(.021,-.013)).r)-.5)*.42*f1; float f2=clamp(1.2-L*.016,0.,1.); n+=(vec2(texture2D(uNoise,w*.31-t*vec2(.05,.03)).g,texture2D(uNoise,w*.31+.6-t*vec2(.05,.03)).g)-.5)*.38*f2;
-        n*=am*.62*mix(1.,.42,smoothstep(200.,2600.,L)); vec3 N=normalize(vec3(n.x,1.,n.y)); float nv=max(dot(N,V),.02); float F=.02+.98*pow(1.-nv,5.)*(1.-.35*smoothstep(400.,3000.,L)); vec3 R=reflect(-V,N); R.y=abs(R.y)+.01; R=normalize(R); vec3 sk=skyL(R,1.+2.*smoothstep(50.,900.,L));
-        vec3 Li=uSunCol*max(uSunDir.y,0.)*.32+uAmb; vec3 sand=vec3(.62,.54,.38)*(.85+.3*texture2D(uNoise,w*.4).g); float dd=max(d,0.)/max(V.y,.35); vec3 body=mix(vec3(.010,.155,.165),vec3(.004,.050,.085),smoothstep(2.,12.,d))*Li; vec3 T=exp(-dd*vec3(.62,.13,.11)); vec3 c=mix(body,sand*Li*.62,T*smoothstep(12.,2.,d)); c+=vec3(.01,.16,.14)*Li*pow(max(dot(-V,vec3(uSunDir.x,0.,uSunDir.z)),0.),3.)*max(n.x+n.y+.25,0.)*.35;
-        c=mix(c,sk,F); float sp=pow(max(dot(R,uSunDir),0.),mix(900.,190.,smoothstep(20.,900.,L))); c+=uSunCol*sp*mix(5.5,1.3,smoothstep(20.,900.,L))*(.1+.9*step(.03,uSunCol.r));
-        float fo=0.; if(d<2.6){ float nz=texture2D(uNoise,w*.05).r,n2=texture2D(uNoise,w*.33+t*.012).g,n3=texture2D(uNoise,w*.9).b; float ph=d*2.9+t*.85+nz*7.; float wv=pow(.5+.5*sin(ph),7.)*smoothstep(2.5,.5,d); fo=max(wv,smoothstep(.42,.05,d+(nz-.5)*.5))*smoothstep(.30,.62,n2+.22*n3+.1); } fo+=smoothstep(.71,.80,texture2D(uNoise,w*.011+t*.0025).r)*smoothstep(.52,.7,texture2D(uNoise,w*.21).g)*deep*.35*uWet; fo=clamp(fo,0.,1.); c=mix(c,vec3(.86,.9,.9)*Li,fo*.85);
-        c+=vec3(.05,.07,.08)*mlLamp(vec3(0.,1.,0.))*(1.-F); gl_FragColor=vec4(mlFog(c),1.-F*(1.-fo)*.97); }` });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 500; scene.add(this.mesh);
-  },
-  h(x, z, t) { return SEA + .11 * sin(x * .09 + t * 1.1) + .09 * sin(z * .13 - t * .9); },
-};
 const Grass = {
   build() {
     if (this.mesh) { scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; } if (!Q.grass) return; const L = Q.level > 2 ? 92 : 68;
