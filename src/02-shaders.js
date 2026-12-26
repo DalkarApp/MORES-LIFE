@@ -1,8 +1,9 @@
 // ---------- Ortak GLSL ve malzeme fabrikası ----------
 const GL_SKYFN = /* glsl */`
-uniform sampler2D uSkyA,uSkyB; uniform float uSkyMix;
+uniform sampler2D uSkyA,uSkyB; uniform float uSkyMix; uniform vec4 uHz; uniform vec2 uHp;
 vec2 skyUV(vec3 d){ if(abs(d.x)<2e-5) d.x=2e-5; if(abs(d.z)<2e-5) d.z=2e-5; return vec2(atan(d.z,d.x)*.15915494+.5, sqrt(asin(clamp(d.y,.0004,1.))*.63661977)); }
-vec3 skyL(vec3 d,float l){ vec2 u=skyUV(d); return mix(textureLod(uSkyA,u,l).rgb,textureLod(uSkyB,u,l).rgb,uSkyMix); }
+vec3 hzSky(vec3 c,float y){ return uHp.y<.002?c:mix(uHz.rgb,c,exp(-uHp.y/max(y,.012))); } // sis ve kum göğü de örter
+vec3 skyL(vec3 d,float l){ vec2 u=skyUV(d); return hzSky(mix(textureLod(uSkyA,u,l).rgb,textureLod(uSkyB,u,l).rgb,uSkyMix),d.y); }
 `;
 const GL_COMMON = /* glsl */`
 uniform float uTime,uNight,uWet,uRain,uFlash,uSnow; uniform vec4 uWind; uniform sampler2D uNoise,uLM; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect;
@@ -19,7 +20,9 @@ vec3 mlFog(vec3 c){
   vec3 d=vW-cameraPosition; float L=length(d); d/=L; float b=1./uFog.y;
   float k=d.y*b*L; float od=uFog.x*exp(-max(cameraPosition.y,0.)*b)*L*(abs(k)>1e-3?(1.-exp(-k))/k:1.);
   float f=(1.-exp(-od))*uFog.z;
-  return mix(c, skyL(normalize(vec3(d.x,max(d.y,0.)*.6+.035,d.z)),4.), f);
+  c=mix(c, skyL(normalize(vec3(d.x,max(d.y,0.)*.6+.035,d.z)),4.), f);
+  if(uHz.w>1e-5){ float q=d.y*uHp.x*L; c=mix(uHz.rgb,c,exp(-uHz.w*exp(-max(cameraPosition.y,0.)*uHp.x)*L*(abs(q)>1e-3?(1.-exp(-q))/q:1.))); }
+  return c;
 }
 // kar örtüsü: kuzeyde yüksekliğe bağlı kalıcı kar + kar yağışıyla her yere inen ince örtü
 float mlSnow(vec3 w,float ny){ if(ny<.28||w.z>-2450.&&uSnow<.004) return 0.; float n=texture2D(uNoise,w.xz*.021).r; float l=mix(900.,26.,smoothstep(-2500.,-3080.,w.z)); return max(smoothstep(-18.,30.,w.y-l+(n-.5)*56.),smoothstep(.0,.5,uSnow*1.3-n*.55+.02))*smoothstep(.28,.62,ny); }
@@ -80,7 +83,7 @@ function mlMat(params, h = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, h.uniforms || {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime,uNight,uWet;\n' + (h.vPars || ''))
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime,uNight,uWet; uniform vec4 uWind;\n' + (h.vPars || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (h.vNorm || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (h.vPos || ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -93,7 +96,7 @@ function mlMat(params, h = {}) {
       .replace('#include <common>', '#include <common>\n' + GL_COMMON + (h.fPars || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\nfloat gRefl=0.; float gAO=1.;\n' + (h.fColor || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (h.fRough || ''))
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (h.fNormal || '') + (h.snow === 0 ? '' : `\n{ float sn=mlSnow(vW,dot(viewMatrix[1].xyz,normal))*(${h.snow || '1.'}); if(sn>.002){ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.87)*(.84+.22*texture2D(uNoise,vW.xz*.7).g),sn); roughnessFactor=mix(roughnessFactor,.66,sn); metalnessFactor*=1.-sn; gRefl*=1.-sn; } }`))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (h.fNormal || '') + (h.snow === 0 ? '' : `\n{ float sn=mlSnow(vW,dot(viewMatrix[1].xyz,normal))*(${h.snow || '1.'}); if(sn>.002){ float sL=length(vViewPosition); vec4 s1=texture2D(uNoise,vW.xz*.7),s2=texture2D(uNoise,vW.xz*.11+.3); float sg=h21(floor(vW.xz*90.)+floor(vViewPosition.xy*3.)); vec2 sd=vec2(cos(dot(vW.xz,vec2(1.1,.7))+s2.r*9.),sin(dot(vW.xz,vec2(-.6,1.3))+s2.g*8.))*.10*smoothstep(90.,20.,sL)+(vec2(s1.g,texture2D(uNoise,vW.xz*.7+.37).g)-.5)*.34*smoothstep(26.,5.,sL); normal=normalize(mix(normal,normalize(normal+(viewMatrix*vec4(sd.x,0.,sd.y,0.)).xyz),sn)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.80,.86,.95),vec3(.95,.96,.98),.35+.5*s2.r+.3*s1.g),sn); roughnessFactor=mix(roughnessFactor,mix(.62,.10,step(.993,sg)*smoothstep(30.,8.,sL)),sn); metalnessFactor*=1.-sn; gRefl*=1.-sn; } }`))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (h.fEmis || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO; reflectedLight.indirectDiffuse+=material.diffuseColor*uSunCol*max(uSunDir.y,0.)*vec3(.040,.035,.028)*gAO;
@@ -111,7 +114,7 @@ function mlDepth(h = {}, params = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, h.uniforms || {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime,uNight,uWet;\nvarying vec3 vW;\n' + (h.vPars || ''))
+      .replace('#include <common>', '#include <common>\nuniform float uTime,uNight,uWet; uniform vec4 uWind;\nvarying vec3 vW;\n' + (h.vPars || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 objectNormal=normal;\n' + (h.vPos || ''));
   };
   m.customProgramCacheKey = () => key;

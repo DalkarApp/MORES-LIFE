@@ -2,7 +2,7 @@
 const SUN_E = 20;
 const Sky = {
   hour: 18.35, day: 1, speed: 1 / 95, // oyun saati / gerçek saniye
-  adapt: 1, cover: .42, coverT: .42, storm: 0, stormT: 0, wind: new V2(0, 0),
+  adapt: 1, cover: .42, coverT: .42, storm: 0, stormT: 0, wind: new V2(0, 0), hz: 0, bow: 0, bolt: new V3(0, 1, 0),
   sunDir: new V3(), moonDir: new V3(), lightDir: new V3(), elev: 0, rts: [], slice: 0, cur: 0, mixT: 1, envT: 0,
   transmit(d, alt = 60) { // CPU geçirgenlik (güneş rengi)
     const RE = 6360e3, RA = 6460e3, bR = [5.802e-6, 13.558e-6, 33.1e-6], bM = 4.44e-6 * 1.25, bO = [.65e-6, 1.881e-6, .085e-6];
@@ -24,7 +24,7 @@ const Sky = {
       float c=texture2D(uNoise,(p.xz+uWind)*1.35e-5).r; c=clamp((c-.5)*1.9+.5,0.,1.);
       float n=texture(uN3,(p+vec3(uWind.x,0.,uWind.y))*1.45e-4).r;
       float pr=smoothstep(0.,.1,h)*smoothstep(1.,.25+.35*c,h);
-      float th=1.-uCov*(.25+1.15*c); float d=clamp((n*pr-th)/(1.-th+.05),0.,1.);
+      float th=1.-uCov*(.25+1.15*c)-uStorm*.30; float d=clamp((n*pr-th)/(1.-th+.05),0.,1.);
       if(det>0.&&d>0.){ float e=texture(uN3,(p*1.1+vec3(uWind.x*1.3,0.,uWind.y))*8.5e-4).r; d=clamp(d-(1.-e)*.42*(1.-d),0.,1.); }
       return d;
     }
@@ -59,9 +59,9 @@ const Sky = {
     this.mapMat = fsMat(f, this.mapU, { defines: { ML_STEPS: Q.cloudSteps } });
     this.alloc();
     this.dome = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({ uSun: { value: this.sunDir }, uMoon: { value: this.moonDir }, uSunC: { value: new V3() } }, U),
+      side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({ uSun: { value: this.sunDir }, uMoon: { value: this.moonDir }, uSunC: { value: new V3() }, uBow: { value: 0 }, uBolt: { value: this.bolt } }, U),
       vertexShader: 'varying vec3 vD; void main(){ vD=position+vec3(.0137,.0171,.0113); vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*vD*50.,1.); gl_Position=p.xyww*vec4(1.,1.,.999999,1.); }',
-      fragmentShader: /* glsl */`varying vec3 vD; uniform vec3 uSun,uMoon,uSunC; uniform float uNight,uTime,uFlash; uniform sampler2D uNoise; ${GL_SKYFN}
+      fragmentShader: /* glsl */`varying vec3 vD; uniform vec3 uSun,uMoon,uSunC,uBolt; uniform float uNight,uTime,uFlash,uBow; uniform sampler2D uNoise; ${GL_SKYFN}
       float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
       void main(){ vec3 d=normalize(vD); vec3 e=normalize(vec3(d.x,max(d.y,0.),d.z)); vec2 u=skyUV(e); vec2 tx=.8/vec2(textureSize(uSkyA,0)); vec4 s=vec4(0.); for(int k=0;k<4;k++){ vec2 o=k==0?vec2(tx.x,tx.y*.35):k==1?vec2(-tx.x,-tx.y*.35):k==2?vec2(-tx.x*.35,tx.y):vec2(tx.x*.35,-tx.y); s+=.25*mix(textureLod(uSkyA,u+o,0.),textureLod(uSkyB,u+o,0.),uSkyMix); } vec3 c=s.rgb; float T=s.a*s.a;
         c=mix(c,skyL(normalize(vec3(d.x,max(d.y,0.)*.6+.035,d.z)),4.),smoothstep(.05,-.005,d.y));
@@ -69,7 +69,9 @@ const Sky = {
         float n=dot(d,uMoon); if(n>.9994&&d.y>0.){ vec3 a=normalize(cross(uMoon,vec3(0.,1.,0.))),b=cross(a,uMoon); vec2 q=vec2(dot(d,a),dot(d,b))/.0215; float r=length(q); float z=sqrt(max(0.,1.-r*r)); float l=smoothstep(-.1,.7,dot(vec3(q,z),normalize(vec3(.5,.25,.6)))); c+=vec3(1.,.95,.85)*smoothstep(1.,.95,r)*l*(.55+.7*texture2D(uNoise,q*.12+.3).r)*1.1*T*uNight; }
         c+=vec3(.5,.6,.9)*pow(max(n,0.),260.)*.05*uNight*T;
         if(uNight>.02&&d.y>0.){ vec3 g=d*230.,i=floor(g); float h=h31(i); if(h>.9925){ vec3 f=fract(g)-.5; float r=length(f); c+=mix(vec3(.7,.8,1.),vec3(1.,.8,.6),h31(i+7.))*smoothstep(.34,0.,r)*(h-.9925)*170.*(.7+.3*sin(uTime*3.+h*900.))*uNight*T*smoothstep(0.,.25,d.y)*.42; } }
-        c+=uFlash*vec3(.55,.6,.9)*(1.2-s.a);
+        c+=uFlash*vec3(.55,.6,.9)*(1.2-s.a)*(.35+2.6*exp(-3.2*acos(clamp(dot(d,uBolt),-1.,1.))));
+        if(uBow>.002&&d.y>-.02){ float a=acos(clamp(dot(d,-uSun),-1.,1.))*57.2958,x=(a-40.2)/2.2,z=1.-(a-50.4)/3.4; vec3 k=vec3(exp(-pow((x-.95)/.27,2.))+.30*exp(-pow((x-.0)/.16,2.)),exp(-pow((x-.55)/.24,2.)),exp(-pow((x-.18)/.24,2.))),k2=vec3(exp(-pow((z-.95)/.27,2.)),exp(-pow((z-.55)/.24,2.)),exp(-pow((z-.18)/.24,2.))); c+=(k*.62+k2*.17+vec3(.085)*smoothstep(41.5,38.,a)*smoothstep(20.,40.,a))*uBow*smoothstep(-.01,.05,d.y)*(.35+.05*uSunC); }
+        c=hzSky(c,d.y);
         gl_FragColor=vec4(c,1.); }`
     }));
     this.dome.frustumCulled = false; this.dome.renderOrder = 900; scene.add(this.dome);
@@ -98,7 +100,7 @@ const Sky = {
     const a = (this.hour - 6) / 12 * PI; this.sunDir.set(cos(a), sin(a) * .93, .30).normalize(); this.elev = this.sunDir.y;
     this.moonDir.set(-cos(a) * .9, -sin(a) * .8 + .12, -.45).normalize();
     U.uNight.value = smooth(.06, -.13, this.elev); this.mapU.uCov.value = this.cover; this.mapU.uStorm.value = this.storm;
-    const isSun = this.elev > -.035, T = this.transmit(this.sunDir), f = smooth(-.035, .02, this.elev), st = 1 - this.storm * .88;
+    const isSun = this.elev > -.035, T = this.transmit(this.sunDir), f = smooth(-.035, .02, this.elev), st = (1 - this.storm * .88) * (1 - .55 * this.hz);
     const c = this.sun.color;
     if (isSun) { c.setRGB(T[0] * f, T[1] * f, T[2] * f); this.sun.intensity = SUN_E * st; this.lightDir.copy(this.sunDir); if (this.lightDir.y < .03) { this.lightDir.y = .03; this.lightDir.normalize(); } }
     else { c.setRGB(.42, .56, 1); this.sun.intensity = .62 * smooth(-.035, -.16, this.elev) * smooth(.0, .15, this.moonDir.y) * st; this.lightDir.copy(this.moonDir); if (this.lightDir.y < .12) { this.lightDir.y = .12; this.lightDir.normalize(); } }
@@ -116,7 +118,7 @@ const Sky = {
   update(dt, fx, fy, fz) {
     this.hour += dt * this.speed; if (this.hour >= 24) { this.hour -= 24; this.day++; }
     this.cover = damp(this.cover, this.coverT, .08, dt); this.storm = damp(this.storm, this.stormT, .12, dt);
-    this.wind.x += dt * 16; this.wind.y += dt * 7; this.sync();
+    { const q = (11 + Wind.base * 1.7) / max(Wind.s, .5) * dt; this.wind.x -= Wind.x * q; this.wind.y -= Wind.z * q; } this.dome.material.uniforms.uBow.value = this.bow; this.sync();
     // dilim dilim yeni gökyüzü haritası
     const N = Q.sky >= 2048 ? 48 : 24, tgt = this.rts[(this.cur + 1) % 3];
     if (this.mixT >= 1) {
