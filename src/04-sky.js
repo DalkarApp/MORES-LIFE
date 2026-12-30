@@ -84,7 +84,7 @@ const Sky = {
     this.setShadow();
   },
   setShadow() {
-    const s = this.sun.shadow; if (s.map) { s.map.dispose(); s.map = null; } s.mapSize.set(Q.shadow, Q.shadow); this.r0 = Q.shadowFar ? 46 : 85; const c = s.camera; c.left = c.bottom = -this.r0; c.right = c.top = this.r0; c.near = 1; c.far = 900; c.updateProjectionMatrix(); s.bias = -.00035; s.normalBias = .05;
+    const s = this.sun.shadow; if (s.map) { s.map.dispose(); s.map = null; } s.mapSize.set(Q.shadow, Q.shadow); this.r0 = [85, 46, 54, 66][Q.level]; const c = s.camera; c.left = c.bottom = -this.r0; c.right = c.top = this.r0; c.near = 1; c.far = 900; c.updateProjectionMatrix(); s.bias = -.00035; s.normalBias = .05;
     const f = this.sun2.shadow; if (f.map) { f.map.dispose(); f.map = null; } this.sun2.visible = this.sun2.castShadow = !!Q.shadowFar; f.mapSize.set(Q.shadowFar || 16, Q.shadowFar || 16); this.r1 = 330; const g = f.camera; g.left = g.bottom = -this.r1; g.right = g.top = this.r1; g.near = 1; g.far = 1500; g.updateProjectionMatrix(); f.bias = -.0009; f.normalBias = .35; f.autoUpdate = false; f.needsUpdate = true; this.farT = 0;
   },
   alloc() {

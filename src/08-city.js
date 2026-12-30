@@ -11,17 +11,22 @@ const City = {
   init() {
     unitGeos(); treeGeos(); propGeos(); Flag.geos();
     const A = [['aS', 4], ['aA', 3], ['aB', 3]];
-    landGeos(); B.rock = new Batch(GEO.rock, Mats.rock, { dist: 3 }); B.bar = new Batch(GEO.bar, Mats.prop, { dist: .55 }); B.fence = new Batch(GEO.fence, Mats.link, { dist: 1.3 }); B.turb = new Batch(GEO.turbT, Mats.prop, { dist: 9 });
-    for (const g of ['box', 'cyl', 'prism', 'hip', 'dome']) B[g] = new Batch(GEO[g], Mats.facade, { attrs: A });
-    B.det = new Batch(GEO.box, Mats.facade, { attrs: A, dist: 1.5 }); B.far = new Batch(GEO.box, Mats.facade, { attrs: A, dist: 3 });
-    B.sign = new Batch(new THREE.PlaneGeometry(1, 1), Mats.sign, { attrs: [['aU', 4], ['aL', 2]], dist: 2.6, shadow: false });
-    for (const t of ['palmA', 'palmB', 'palmC', 'tree', 'tree2', 'ulu', 'servi', 'pine', 'bush', 'cicek']) B[t] = new Batch(GEO[t], Mats.tree, { depth: Mats.treeD, chunk: 256, lod: t === 'bush' || t === 'cicek' ? 20 : 45, dist: t === 'bush' || t === 'cicek' ? .9 : t === 'pine' ? 3.6 : 3 });
-    for (const t of ['lamp', 'lamp2', 'signal', 'hydrant', 'bin', 'bench', 'stop', 'cone', 'barrier', 'rail', 'guard', 'bbpole', 'vend', 'crane']) B[t] = new Batch(GEO[t], Mats.prop, { dist: { lamp: 2, lamp2: 1.5, signal: 1.6, guard: 2, bbpole: 3, crane: 9, barrier: 2, rail: 1.4, stop: 1.3 }[t] || .6 });
-    B.umbrella = new Batch(GEO.umbrella, Mats.propDS, { dist: 1.4 });
+    landGeos(); B.rock = new Field(GEO.rock, Mats.rock, { dist: 3.4, tile: 256 }); B.bar = new Field(GEO.bar, Mats.prop, { dist: .6, tile: 64 }); B.fence = new Field(GEO.fence, Mats.link, { dist: 1.6 }); B.turb = new Batch(GEO.turbT, Mats.prop, { dist: 9 });
+    for (const g of ['box', 'cyl', 'prism', 'hip', 'dome']) B[g] = new Batch(GEO[g], Mats.facade, { attrs: A, chunk: g === 'box' || g === 'cyl' ? 768 : 1536, lod: g === 'dome' ? 130 : 70, sort: g === 'box' || g === 'cyl' });
+    B.det = new Batch(GEO.box, Mats.facade, { attrs: A, dist: 1.5, chunk: 256, sort: 1, small: 1 }); B.far = new Batch(GEO.box, Mats.facade, { attrs: A, dist: 3, chunk: 512, sort: 1 });
+    B.sign = new Field(new THREE.PlaneGeometry(1, 1), Mats.sign, { attrs: [['aU', 4], ['aL', 2]], dist: 3.2, shadow: false, tile: 192 });
+    { // ağaçlar: yakın bölgelerde tek tek seçilir (Field), uzakta akraba türler aynı sade modeli paylaşır (Batch)
+      const D = { depth: Mats.treeD }, far = (n, k, dist) => { const g = GEO[k], q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.index = g.userData.lod[2]; q.boundingSphere = g.boundingSphere; return B[n] = new Batch(q, Mats.tree, { ...D, chunk: TREE_TILE, tier: 1, dist }); };
+      const P = far('palmF', 'palmA', 3), T = far('treeF', 'tree', 3), T2 = far('tree2F', 'tree2', 3), S = far('serviF', 'servi', 3), N = far('pineF', 'pine', 3.6);
+      for (const [t, F, a, b] of [['palmA', P, 1, 1], ['palmB', P, 1.04, 1.337], ['palmC', P, 1, .62], ['tree', T, 1, 1], ['tree2', T2, 1, 1], ['ulu', T, 1.77, 1.54], ['servi', S, 1, 1], ['pine', N, 1, 1]]) B[t] = new Field(GEO[t], Mats.tree, { ...D, tree: 1, tile: TREE_TILE, far: [F, a, b] });
+      for (const t of ['bush', 'cicek']) B[t] = new Field(GEO[t], Mats.tree, { ...D, lod: 20, dist: 1.2 });
+    }
+    for (const t of ['lamp', 'lamp2', 'signal', 'hydrant', 'bin', 'bench', 'stop', 'cone', 'barrier', 'rail', 'guard', 'bbpole', 'vend']) B[t] = new Field(GEO[t], Mats.prop, { dist: { lamp: 3.2, lamp2: 2.2, signal: 2.2, guard: 3, bbpole: 4, barrier: 2.4, rail: 2, stop: 1.8 }[t] || .8, tile: t === 'lamp' ? 256 : 128 }); B.crane = new Batch(GEO.crane, Mats.prop, { dist: 9 });
+    B.umbrella = new Field(GEO.umbrella, Mats.propDS, { dist: 1.9 });
     const sm = mlMat({ vertexColors: true, roughness: .4 }, { key: 'sigl', vPars: 'attribute float aW; attribute vec2 aP; varying float vO;\n', vPos: `{ float t=mod(uTime+aP.x,32.); float k=aP.y>.5?mod(t+16.,32.):t; float s=k<12.?2.:k<14.6?1.:0.; vO=abs(s-aW)<.5?1.:0.; }`, fPars: 'varying float vO; varying vec3 vCx;\n', fColor: 'vec3 lc=vColor.b<.9999-.003?vec3(.1,1.,.45):vColor.b<.998?vec3(1.,.6,.05):vec3(1.,.06,.04); diffuseColor.rgb=lc*.12;', fEmis: 'totalEmissiveRadiance+=lc*vO*mix(6.,9.,uNight);' });
     sm.onBeforeCompile = (o => s => { o(s); s.fragmentShader = s.fragmentShader.replace('varying vec3 vCx;', ''); })(sm.onBeforeCompile);
     { const g = GEO.sigLight, W = g.attributes.aW, C = g.attributes.color; for (let i = 0; i < W.count; i++) C.setXYZ(i, 1, 1, W.getX(i) === 2 ? .9 : W.getX(i) === 1 ? .9972 : 1); }
-    B.sigLight = new Batch(GEO.sigLight, sm, { attrs: [['aP', 2]], dist: 1.6, shadow: false });
+    B.sigLight = new Field(GEO.sigLight, sm, { attrs: [['aP', 2]], dist: 2.4, shadow: false });
   },
   // tek kutu: st=stil, fh kat yüksekliği, ww pencere aralığı
   b(k, x, y, z, w, h, d, yaw, st, sd, fh, ww, a, b) { return B[k].add(x, y, z, w, h, d, yaw, [[st, sd, fh, ww], a, b || a]); },
@@ -137,11 +142,12 @@ const City = {
       for (let t = 0; t < S; t += st) { const q = t + st; ix.push(V(t, 0), V(q, 0), K(0, q), V(t, 0), K(0, q), K(0, t), V(t, S), K(1, q), V(q, S), V(t, S), K(1, t), K(1, q), V(0, t), K(2, q), V(0, q), V(0, t), K(2, t), K(2, q), V(S, t), V(S, q), K(3, q), V(S, t), K(3, q), K(3, t)); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); });
     const NM = new Int8Array(HN * HN * 3); for (let j = 0, k = 0; j < HN; j++) for (let i = 0; i < HN; i++, k++) { const a = H[k - (i > 0 ? 1 : 0)] - H[k + (i < HN - 1 ? 1 : 0)], b = H[k - (j > 0 ? HN : 0)] - H[k + (j < HN - 1 ? HN : 0)], L = hypot(a, 2 * HC, b); NM[k * 3] = a / L * 127; NM[k * 3 + 1] = 2 * HC / L * 127; NM[k * 3 + 2] = b / L * 127; }
     const put = (g, cnt, f) => { const p = new Float32Array(cnt * 3), nn = new Int8Array(cnt * 4), bb = new Uint8Array(cnt * 4); f((v, k, x, y, z, u) => { p[v * 3] = x; p[v * 3 + 1] = y; p[v * 3 + 2] = z; nn[v * 4] = NM[k * 3]; nn[v * 4 + 1] = NM[k * 3 + 1]; nn[v * 4 + 2] = NM[k * 3 + 2]; for (let q = 0; q < 4; q++) bb[v * 4 + q] = bio[k * 4 + q]; if (u) { bb[v * 4 + 3] = 255; bb[v * 4 + 1] = 0; } }); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 4, true)); g.setAttribute('aBio', new THREE.BufferAttribute(bb, 4, true)); g.computeBoundingSphere(); };
-    for (let cj = 0; cj < NC; cj++) for (let ci = 0; ci < NC; ci++) {
-      let mx = -99; for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) mx = max(mx, H[(cj * S + j) * HN + ci * S + i]); if (mx < -7.5) continue;
-      const g = new THREE.BufferGeometry(); put(g, nV + 4 * n, w => { const at = (v, i, j, dy) => { const k = (cj * S + j) * HN + ci * S + i; w(v, k, (ci * S + i) * HC - HALF, H[k] - dy, (cj * S + j) * HC - HALF); }; for (let j = 0, v = 0; j < n; j++) for (let i = 0; i < n; i++, v++) at(v, i, j, 0); for (let t = 0; t < n; t++) { at(nV + t, t, 0, 18); at(nV + n + t, t, S, 18); at(nV + 2 * n + t, 0, t, 18); at(nV + 3 * n + t, S, t, 18); } });
-      g.setIndex(lod[0]); const m = new THREE.Mesh(g, Mats.terrain); m.receiveShadow = true; m.castShadow = mx > 25; m.matrixAutoUpdate = false; scene.add(m); m.userData = { x: g.boundingSphere.center.x, z: g.boundingSphere.center.z, r: g.boundingSphere.radius, lod, lq: 0, b: { o: { dist: 0, shadow: mx > 25 } } }; Vis.list.push(m);
-    }
+    const tile = (cj, ci, st, par) => {
+      const T = S * st; let mx = -99; for (let j = 0; j <= T; j++) for (let i = 0; i <= T; i++) mx = max(mx, H[(cj * S + j) * HN + ci * S + i]); if (mx < -7.5) return null;
+      const g = new THREE.BufferGeometry(); put(g, nV + 4 * n, w => { const at = (v, i, j, dy) => { const k = (cj * S + j * st) * HN + ci * S + i * st; w(v, k, (ci * S + i * st) * HC - HALF, H[k] - dy, (cj * S + j * st) * HC - HALF); }; for (let j = 0, v = 0; j < n; j++) for (let i = 0; i < n; i++, v++) at(v, i, j, 0); for (let t = 0; t < n; t++) { at(nV + t, t, 0, 18); at(nV + n + t, t, S, 18); at(nV + 2 * n + t, 0, t, 18); at(nV + 3 * n + t, S, t, 18); } });
+      g.setIndex(lod[0]); const m = new THREE.Mesh(g, Mats.terrain), sh = st < 2 && mx > 25; m.receiveShadow = true; m.castShadow = sh; m.matrixAutoUpdate = false; m.visible = false; m.userData = { x: g.boundingSphere.center.x, z: g.boundingSphere.center.z, r: g.boundingSphere.radius, lod, lq: 0, par, big: st > 1, b: { o: { dist: 0, shadow: sh } } }; Vis.list.push(m); return m;
+    };
+    for (let cj = 0; cj < NC; cj += 2) for (let ci = 0; ci < NC; ci += 2) { const P = tile(cj, ci, 2); if (P) for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 1]]) tile(cj + a, ci + b, 1, P.userData); }
     { // bütün haritanın kaba ağı: görüş sınırının ötesindeki dağlar ve kıyılar
       const st = 8, m = (HN - 1) / st + 1, g = new THREE.BufferGeometry(), ix = []; put(g, m * m, w => { for (let j = 0, v = 0; j < m; j++) for (let i = 0; i < m; i++, v++) { const k = j * st * HN + i * st, x = i * st * HC - HALF, z = j * st * HC - HALF, u = max(rin(x, z, CX0, CX1, CZ0, CZ1), rin(x, z, IX0, IX1, IZ0, IZ1), rin(x, z, ...C2.r)) > -40; w(v, k, x, G[k], z, u); } });
       for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const k = j * m + i; if (max(G[j * st * HN + i * st], G[j * st * HN + (i + 1) * st], G[(j + 1) * st * HN + i * st], G[(j + 1) * st * HN + (i + 1) * st]) < -12) continue; ix.push(k, k + m, k + 1, k + 1, k + m, k + m + 1); }

@@ -1,7 +1,8 @@
 // ---------- MORES LIFE : çekirdek yardımcılar ----------
 const V3 = THREE.Vector3, V2 = THREE.Vector2, M4 = THREE.Matrix4, QT = THREE.Quaternion, C3 = THREE.Color;
 const PI = Math.PI, TAU = PI * 2;
-const { sin, cos, abs, min, max, floor, sqrt, exp, atan2, sign, hypot, tan, pow, round, ceil } = Math;
+const { sin, cos, abs, min, max, floor, sqrt, exp, atan2, sign, tan, pow, round, ceil } = Math;
+const hypot = (a, b, c) => c === undefined ? sqrt(a * a + b * b) : sqrt(a * a + b * b + c * c); // Math.hypot'tan kat kat hızlı
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const sat = x => x < 0 ? 0 : x > 1 ? 1 : x;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -33,10 +34,10 @@ function fbm(x, y, o = 4) { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++
 
 // Kalite ayarları: 0 Düşük, 1 Orta, 2 Yüksek, 3 Ultra
 const QLEVELS = [
-  { name: 'Düşük', scale: .7, msaa: 0, shadow: 1024, shadowFar: 0, ssr: 0, ao: 0, bloom: 1, sky: 512, cloudSteps: 14, view: 1500, detail: 170, traffic: 14, peds: 14, grass: 0, cube: 0, blur: 0 },
-  { name: 'Orta', scale: .85, msaa: 0, shadow: 1536, shadowFar: 1024, ssr: 1, ao: 0, bloom: 1, sky: 1024, cloudSteps: 20, view: 2300, detail: 260, traffic: 22, peds: 22, grass: 9000, cube: 0, blur: 1 },
-  { name: 'Yüksek', scale: 1, msaa: 4, shadow: 2048, shadowFar: 2048, ssr: 1, ao: 1, bloom: 1, sky: 1024, cloudSteps: 28, view: 3200, detail: 380, traffic: 30, peds: 32, grass: 26000, cube: 128, blur: 1 },
-  { name: 'Ultra', scale: 1, msaa: 4, shadow: 4096, shadowFar: 2048, ssr: 2, ao: 2, bloom: 1, sky: 2048, cloudSteps: 40, view: 4500, detail: 560, traffic: 40, peds: 46, grass: 52000, cube: 256, blur: 1 },
+  { name: 'Düşük', scale: .7, msaa: 0, shadow: 1024, shadowFar: 0, ssr: 0, ao: 0, bloom: 1, sky: 512, cloudSteps: 14, view: 1500, detail: 170, prop: .62, tiny: .011, traffic: 14, peds: 14, grass: 0, cube: 0, blur: 0 },
+  { name: 'Orta', scale: .85, msaa: 0, shadow: 1536, shadowFar: 1024, ssr: 1, ao: 0, bloom: 1, sky: 1024, cloudSteps: 20, view: 2300, detail: 260, prop: .78, tiny: .0072, traffic: 22, peds: 22, grass: 9000, cube: 0, blur: 1 },
+  { name: 'Yüksek', scale: 1, msaa: 4, shadow: 2048, shadowFar: 2048, ssr: 1, ao: 1, bloom: 1, sky: 1024, cloudSteps: 28, view: 3200, detail: 380, prop: 1, tiny: .0034, traffic: 30, peds: 32, grass: 26000, cube: 128, blur: 1 },
+  { name: 'Ultra', scale: 1, msaa: 4, shadow: 4096, shadowFar: 2048, ssr: 2, ao: 2, bloom: 1, sky: 2048, cloudSteps: 40, view: 4500, detail: 560, prop: 1.15, tiny: .0018, traffic: 40, peds: 46, grass: 52000, cube: 256, blur: 1 },
 ];
 let Q = Object.assign({ level: 2 }, QLEVELS[2]);
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(location.search);
