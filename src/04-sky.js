@@ -113,7 +113,11 @@ const Sky = {
   haze() { return smooth(.35, .05, this.elev) * smooth(-.1, .05, this.elev); },
   env() {
     const g = this.envDome.material.uniforms.uG.value, s = U.uSunCol.value, k = max(0, this.lightDir.y) * .055; g.set(s.x * k + U.uAmb.value.x * .16, s.y * k + U.uAmb.value.y * .16, s.z * k * .9 + U.uAmb.value.z * .15);
-    const r = this.pmrem.fromScene(this.envScene, 0, .1, 100); scene.environment = r.texture; if (this.envRT) this.envRT.dispose(); this.envRT = r; this.envT = 0;
+    const P = this.pmrem; this.envT = 0;
+    if (this.envRT) { P._sceneToCubeUV(this.envScene, .1, 100, this.envRT, this.envO); P._applyPMREM(this.envRT); P._cleanup(this.envRT); renderer.setRenderTarget(null); return; }
+    // ilk sefer: PMREM'in arka plan malzemesinin ikizi sahnede kalır; böylece programı bellekten düşmez
+    const bg = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ name: 'PMREM.Background', side: THREE.BackSide, depthWrite: false, depthTest: false })); bg.renderOrder = -1; bg.frustumCulled = false; this.envScene.add(bg); this.envO = new V3();
+    this.envRT = P.fromScene(this.envScene, 0, .1, 100); scene.environment = this.envRT.texture; bg.visible = false;
   },
   update(dt, fx, fy, fz) {
     this.hour += dt * this.speed; if (this.hour >= 24) { this.hour -= 24; this.day++; }
