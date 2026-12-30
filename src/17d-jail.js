@@ -2,7 +2,7 @@
 const Jail = {
   on: 0, left: 0, star: 1, inv: null, look: null, key: 0, esc: 0, alarm: 0, bed: 0, g: null, pt: 0, ph: 0, got: 0, gt: 0, // on: 1 hücrede · 2 firarda
   get cost() { return 400 + 450 * this.star; },
-  stash() { const P = G.player; if (!this.inv) this.inv = { inv: P.inv, wp: P.wp, arm: P.armor }; this.look = this.look || P.look; P.inv = { yumruk: { a: 1, c: 1 } }; P.wp = 'yumruk'; P.armor = 0; P.look = { ...this.look, top: [.80, .20, .02], pants: [.80, .20, .02], st: 512, logo: false }; },
+  stash() { const P = G.player; if (!this.inv) this.inv = { inv: P.inv, wp: P.wp, arm: P.armor }; this.look = this.look || P.look; P.inv = { yumruk: { a: 1, c: 1 } }; P.wp = 'yumruk'; P.armor = 0; P.look = { ...this.look, top: [.80, .20, .02], pants: [.80, .20, .02], st: 512, logo: false, dr: 0, col: undefined, hat: undefined }; },
   giveBack(quiet) { const P = G.player; if (this.look) { P.look = this.look; this.look = null; } const I = this.inv; if (!I) return; for (const k in I.inv) { const q = P.inv[k]; if (q) q.a += k === 'yumruk' ? 0 : I.inv[k].a; else P.inv[k] = I.inv[k]; } P.armor = max(P.armor, I.arm); this.inv = null; UI.weapon(); if (!quiet) { UI.toast('Eşyaların ve silahların geri verildi', 'good'); Snd.reload(1); } },
   reset() { const P = G.player; this.on = this.key = this.esc = this.alarm = this.bed = this.got = this.gt = 0; this.inv = this.look = null; this.dropG(); if (P && P.st === 'down') P.st = 'walk'; Snd.alarmAt = null; if (Land.cell) Land.cell.open = Land.gate.open = 0; },
   dropG() { const i = G.peds.indexOf(this.g); if (i >= 0) G.peds.splice(i, 1); this.g = null; },

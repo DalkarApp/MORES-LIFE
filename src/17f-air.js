@@ -19,7 +19,7 @@ const Rotor = {
   },
 };
 // uçak topu ve füzesi: çarkta görünmez, araçla gelir
-Weapons.ucaktop = { n: 'Uçak topu', c: 6, dmg: 58, rate: .055, clip: 1, spread: .004, range: 1100, rec: 0, snd: [.62, 900, .11, 88], he: 1, tl: 90, cr: .018, auto: 1 };
+Weapons.ucaktop = { n: 'Uçak topu', c: 6, dmg: 58, rate: .055, clip: 1, spread: .004, range: 1100, rec: 0, snd: [.62, 900, .11, 88], auto: 1 };
 Weapons.fuze = { n: 'Güdümlü füze', c: 6, dmg: 300, rate: .5, clip: 1, spread: 0, range: 2000, rec: 0, snd: [.9, 700, .5, 60] };
 const Air = {
   foes: [], fla: [], tg: null, lk: 0, st: 0, ft: 0, warn: 0, C: [],
