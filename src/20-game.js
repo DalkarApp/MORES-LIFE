@@ -60,7 +60,7 @@ const Game = {
     const x = S.safe[0] + 2.4, z = S.safe[1]; P.p.set(x, World.ground(x, z, 20), z); P.yaw = 2.5; Cam.reset(2.5); Traffic.first = Peds.first = 1; this.first = 1.2; Traffic.t = Peds.t = this.fixT = 0; if (this.owned.length) { const r = roadAt(x + 6, z + 10); this.spawnOwned(this.owned[0], r.x, r.z, r.yaw); } Sky.full(); G.state = 'play'; G.slow = 1; G.hurt = 0; Post.hurt = 0; Post.fade = 1; UI.play(); UI.fadeT = 0; if (!d) { P.god = 0; setTimeout(() => { if (G.state === 'play' && !Missions.cur && !Missions.done.size) Missions.start('dost'); }, 1500); } else UI.toast('Tekrar hoş geldin', 'good');
   },
   pause(f) { if (G.state === 'play') { G.state = 'pause'; Input.free(); UI.pause(); } else if (!f && G.state === 'pause') this.resume(); }, resume() { G.state = 'play'; UI.close(); this.full(); if (!IS_TOUCH && !Input.soft && Input.last === 'kb') Input.req(); }, title() { this.save(true); G.state = 'title'; Law.clear(); UI.title(); },
-  quality(l) { Q = Object.assign({ level: l }, QLEVELS[l]); Opt.q = l; Sky.setShadow(); Sky.alloc(); Sky.full(); Post.dyn = 1; Post.resize(); Grass.build(); Vis.t = 0; },
+  quality(l) { Q = Object.assign({ level: l }, QLEVELS[l]); Opt.q = l; Sky.setShadow(); Sky.alloc(); Sky.full(); Post.dyn = 1; Post.resize(); Grass.build(); Relief.build(); Vis.t = 0; },
 };
 // ----- Görevler -----
 const M = {

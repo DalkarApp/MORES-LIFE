@@ -101,8 +101,19 @@ const World = {
     if (V) { const i = COLS.indexOf(a.x); return i < 0 || a.town ? 'Kasaba Cd.' : AVX.has(a.x) ? ['Palmiye Bulvarı', 'Atlas Bulvarı', 'Merkez Bulvarı', 'Sahil Bulvarı'][[...AVX].indexOf(a.x)] : (i + 1) + '. Cadde'; }
     const i = ROWS.indexOf(a.z); return i < 0 || a.town ? 'Kasaba Sk.' : AVZ.has(a.z) ? ['Kuzey Bulvarı', 'Güneş Bulvarı', 'Barış Bulvarı', 'Liman Bulvarı'][[...AVZ].indexOf(a.z)] : S[i] + ' Sk.';
   },
+  // yamaç yönünü izleyen, dallanan dereler: dağları suyun oyduğu gibi oyar
+  erode() {
+    const H = this.H, R = RNG(41), E = new Float32Array(HN * HN), W = 2 * HALF, oc = [118, 56].map(c => { const n = ceil(W / c) + 3, t = new Float32Array(n * n * 2); for (let i = 0; i < t.length; i++) t[i] = R(); return { c, n, t }; });
+    for (let j = 1; j < HN - 1; j++) for (let i = 1; i < HN - 1; i++) {
+      const k = j * HN + i, h = H[k]; if (h < 9) continue; const gx = (H[k + 1] - H[k - 1]) / 24, gz = (H[k + HN] - H[k - HN]) / 24, s = hypot(gx, gz); if (s < .10) continue; const x = i * HC, z = j * HC; if (z > 9000 && dist2(x - HALF, z - HALF, VOLC[0], VOLC[1]) < 150) continue;
+      const q = min(1.15, .5 + s * .8) / s, px = -gz * q, pz = gx * q; let ex = 0, ez = 0, sum = 0, am = 1;
+      for (const { c, n, t } of oc) { const u = x / c + 1, v = z / c + 1, iu = floor(u), iv = floor(v), ax = px + ex, az = pz + ez; let C = 0, S = 0, w = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const o = ((iv + b) * n + iu + a) * 2, rx = u - iu - a - t[o], rz = v - iv - b - t[o + 1], d = rx * rx + rz * rz; if (d >= 2.2) continue; const m = (1 - d / 2.2) ** 2, f = (rx * ax + rz * az) * TAU; C += cos(f) * m; S += sin(f) * m; w += m; } C /= w; S /= w; sum += C * am; ex = S * az * .9; ez = -S * ax * .9; am *= .40; }
+      E[k] = (sum - .75) * smooth(.10, .40, s) * smooth(9, 40, h) * min(15, 5 + s * 13);
+    }
+    for (let k = HN + 1; k < H.length - HN - 1; k++) if (H[k] > 9) { const v = E[k] * .28 + (E[k - 1] + E[k + 1] + E[k - HN] + E[k + HN]) * .12 + (E[k - HN - 1] + E[k - HN + 1] + E[k + HN - 1] + E[k + HN + 1]) * .06; if (v) H[k] = max(H[k] + v * 1.15, 4); }
+  },
   gen() {
-    const H = this.H; for (let j = 0, k = 0; j < HN; j++) for (let i = 0; i < HN; i++, k++) H[k] = this.rawH(i * HC - HALF, j * HC - HALF);
+    const H = this.H; for (let j = 0, k = 0; j < HN; j++) for (let i = 0; i < HN; i++, k++) H[k] = this.rawH(i * HC - HALF, j * HC - HALF); this.erode();
     // --- şehir ızgarası
     const grid = (X, Z, cfg) => {
       const N = {}; for (const x of X) for (const z of Z) { let inside = false; for (const s of SUPERS) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) inside = true; if (!inside) N[x + ',' + z] = this.node(x, z, { city: true }); }
@@ -142,12 +153,15 @@ const World = {
     const VI = [[2700, 4440], [3420, 4060], [2820, 3420], [2010, 3900]].map(p => cn(p[0], p[1])); road(VI[0], VI[1], 'country', [[3080, 4400], [3330, 4260]]); road(VI[1], VI[2], 'country', [[3350, 3720], [3130, 3490]]); road(VI[2], VI[3], 'country', [[2480, 3430], [2180, 3600]]); road(VI[3], VI[0], 'country', [[2080, 4180], [2330, 4390]]);
     const E2 = cn(5450, -3740), E3 = cn(4700, -2880); road(K2['5220,-3740'], E2, 'highway', [[5340, -3745]]); road(E2, E3, 'country', [[5440, -3300], [5200, -2920]]); road(E3, K2['4300,-3100'], 'country', [[4420, -2890], [4310, -2990]]);
     // --- araziyi yola göre oy
-    const wm = new Float32Array(HN * HN), hr = new Float32Array(HN * HN), dm = new Float32Array(HN * HN).fill(1e9), cap = new Float32Array(HN * HN).fill(1e9), o = {};
+    const wm = new Float32Array(HN * HN), hr = new Float32Array(HN * HN), dm = new Float32Array(HN * HN).fill(1e9), cap = new Float32Array(HN * HN).fill(1e9), hw = new Float32Array(HN * HN), o = {};
     for (const e of this.edges) if (!e.city && !e.elev) for (let s = 0; s <= e.len; s += 3) {
       this.at(e, s, o); const R = e.hw + 46, i0 = max(0, floor((o.x - R + HALF) / HC)), i1 = min(HN - 1, ceil((o.x + R + HALF) / HC)), j0 = max(0, floor((o.z - R + HALF) / HC)), j1 = min(HN - 1, ceil((o.z + R + HALF) / HC));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = dist2(i * HC - HALF, j * HC - HALF, o.x, o.z), k = j * HN + i; if (d < dm[k]) { dm[k] = d; wm[k] = 1 - smooth(e.hw + 13, R, d); hr[k] = o.y - .22; } if (d < e.hw + 14) { const u = abs(-(i * HC - HALF - o.x) * o.dz + (j * HC - HALF - o.z) * o.dx); if (d < u + 2.5) cap[k] = min(cap[k], o.y - .22); } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = dist2(i * HC - HALF, j * HC - HALF, o.x, o.z), k = j * HN + i; if (d < dm[k]) { dm[k] = d; hw[k] = e.hw; hr[k] = o.y - .22; } if (d < e.hw + 14) { const u = abs(-(i * HC - HALF - o.x) * o.dz + (j * HC - HALF - o.z) * o.dx); if (d < u + 2.5) cap[k] = min(cap[k], o.y - .22); } }
     }
-    for (let k = 0; k < H.length; k++) if (wm[k] > 0) H[k] = min(cap[k], lerp(H[k], hr[k], wm[k]));
+    { // yolun yüksekliği çevreye yayılır; yüksek yarma dik duvar değil, uzayan yamaç olur
+      const go = (k, q, s) => { const d = dm[q] + s; if (d < dm[k] && d < 190) { dm[k] = d; hr[k] = hr[q]; hw[k] = hw[q]; } }; for (let j = 1; j < HN; j++) for (let i = 1; i < HN - 1; i++) { const k = j * HN + i; go(k, k - 1, 12); go(k, k - HN, 12); go(k, k - HN - 1, 17); go(k, k - HN + 1, 17); } for (let j = HN - 2; j >= 0; j--) for (let i = HN - 2; i > 0; i--) { const k = j * HN + i; go(k, k + 1, 12); go(k, k + HN, 12); go(k, k + HN + 1, 17); go(k, k + HN - 1, 17); }
+      const rc = this.rc = new Uint8Array(HN * HN).fill(255); for (let k = 0; k < H.length; k++) if (dm[k] < 190) { const d = dm[k], w = hw[k], h = H[k], q = h - hr[k], R = w + 46 + (q > 0 ? clamp(q * .9 - 33, 0, 118) : h > 1.5 ? clamp(-q * .8 - 33, 0, 70) : 0); rc[k] = 255 * smooth(w + 13, w + 27, d); wm[k] = 1 - smooth(w + 13, R, d); if (wm[k] > 0) H[k] = min(cap[k], lerp(h, hr[k], wm[k])); }
+    }
     for (let j = 0, k = 0; j < HN; j++) for (let i = 0; i < HN; i++, k++) { const x = i * HC - HALF, z = j * HC - HALF, inC = max(rin(x, z, CX0, CX1, CZ0, CZ1), rin(x, z, IX0, IX1, IZ0, IZ1), x > 3800 ? rin(x, z, ...C2.r) : -1e3, ...TOWNS.map(t => rin(x, z, t.r[0] + 60, t.r[1] - 60, t.r[2] + 60, t.r[3] - 60))); this.HR[k] = H[k] - (inC > 5 ? .9 : inC > -13 ? .06 : 0); }
     // --- bloklar
     const cells = (X, Z, isl, c2) => {
@@ -178,7 +192,7 @@ const World = {
     for (const c of l) { const e = this.edges[c >> 9], i = c & 511, a = e.pts[i - 1], b = e.pts[i], dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz, t = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / L2, 0, 1), d = dist2(x, z, a[0] + dx * t, a[2] + dz * t); if (d < bd) { bd = d; be = e; bi = i; bt = t * sqrt(L2); bs = sign((x - a[0]) * dz - (z - a[2]) * dx); } }
     return be && { e: be, s: be.cum[bi - 1] + bt, d: bd, side: bs };
   },
-  terrain(x, z) { const b = this.blockAt(x, z); if (b) return b.y + CURB; return this.hAt(this.H, x, z); },
+  terrain(x, z) { const b = this.blockAt(x, z); if (b) return b.y + CURB; return this.hAt(this.H, x, z) + Relief.at(x, z); },
   // y'nin altındaki zemin (köprü, çatı, rampa dahil)
   ground(x, z, y = 1e9) {
     let h = this.terrain(x, z); this.gs = 0;
