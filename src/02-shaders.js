@@ -6,7 +6,7 @@ vec3 hzSky(vec3 c,float y){ return uHp.y<.002?c:mix(uHz.rgb,c,exp(-uHp.y/max(y,.
 vec3 skyL(vec3 d,float l){ vec2 u=skyUV(d); return hzSky(mix(textureLod(uSkyA,u,l).rgb,textureLod(uSkyB,u,l).rgb,uSkyMix),d.y); }
 `;
 const GL_COMMON = /* glsl */`
-uniform float uTime,uNight,uWet,uRain,uFlash,uSnow,uCSk; uniform vec4 uWind,uRm; uniform sampler2D uNoise,uLM,uCSh; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect,uLMW;
+uniform float uTime,uNight,uWet,uRain,uFlash,uSnow,uCSk,uPbr; uniform vec4 uWind,uRm,uRise; uniform sampler2D uNoise,uLM,uCSh; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect,uLMW;
 ${GL_SKYFN}
 varying vec3 vW;
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
@@ -40,6 +40,7 @@ vec3 mlLamp(vec3 N){
 `;
 const GL_SHADOW = /* glsl */`
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform float uShO;
 float mlIGN(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float mlTap(sampler2D m,vec2 uv,float z){ return step(z,unpackRGBAToDepth(texture2D(m,uv))); }
 float mlPCF(sampler2D m,vec3 c,vec2 tx,float r){
@@ -48,6 +49,7 @@ float mlPCF(sampler2D m,vec3 c,vec2 tx,float r){
   return s/float(ML_TAPS);
 }
 float mlShadow(){
+  if(uShO>.999) return 1.;
   vec3 a=vDirectionalShadowCoord[0].xyz; vec2 q=abs(a.xy-.5)*2.; float e=max(q.x,q.y),s=1.;
   if(e<1.&&a.z<1.) s=mlPCF(directionalShadowMap[0],vec3(a.xy,a.z+directionalLightShadows[0].shadowBias),1./directionalLightShadows[0].shadowMapSize,2.2);
   #if NUM_DIR_LIGHT_SHADOWS > 1
@@ -58,7 +60,7 @@ float mlShadow(){
   #else
   s=mix(s,1.,smoothstep(.8,1.,e));
   #endif
-  return s;
+  return mix(s,1.,uShO);
 }
 #else
 float mlShadow(){ return 1.; }
@@ -85,14 +87,20 @@ float mlShadow(){ return 1.; }
 })();
 
 let matSeq = 0;
-// hooks: vPars vBegin(vNormal öncesi) vPos fPars fColor fRough fNormal fEmis fLight fOut uniforms
+// Gösteri: köşeleri ekran kartında kaldırır. Bina dalgası merkezden yayılır; kapak yüksekliğinin üstü henüz yoktur
+const GL_CAP = 'float mlDy=0.; float mlCap(vec2 p,float l){ float q=max(uRise.y-l-sqrt(length(p-uRise.zw))*.062-.22*(sin(p.x*.023+1.)*sin(p.y*.019)+1.),0.); return 3.42+q*sqrt(q)*30.; }\n';
+const RISE = {
+  own: '', bld: 'if(uRise.x<1.5){ float c=mlCap(bp.xz,0.),y=bp.y>c?-70.:min(vW.y,c); mlDy=vW.y-y; vW.y=y; } else vW.y+=mix(6.,bp.y,uRise.y)-bp.y;',
+  def: 'if(uRise.x<1.5){ float c=mlCap(bp.xz,.5);\n#ifdef USE_INSTANCING\nvW=mix(bp,vW,smoothstep(0.,1.,(c-bp.y-.5)/8.));\n#else\nvW.y=min(vW.y,c);\n#endif\n} else vW.y+=mix(6.,bp.y,uRise.y)-bp.y;',
+};
+// hooks: rise (own|bld), vPars vBegin(vNormal öncesi) vPos fPars fColor fRough fNormal fEmis fLight fOut uniforms
 function mlMat(params, h = {}) {
   const M = h.physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   const m = new M(params), key = 'ml' + (h.key || matSeq++);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, h.uniforms || {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime,uNight,uWet; uniform vec4 uWind;\n' + (h.vPars || ''))
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime,uNight,uWet; uniform vec4 uWind,uRise;\n' + GL_CAP + (h.vPars || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (h.vNorm || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (h.vPos || ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -100,17 +108,23 @@ function mlMat(params, h = {}) {
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;
         #endif
-        vW=(modelMatrix*wp).xyz; }\n` + (h.vEnd || ''));
+        vW=(modelMatrix*wp).xyz;
+        if(uRise.x>.5){ vec3 bp=vW;
+        #ifdef USE_INSTANCING
+        bp=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz;
+        #endif
+        ${RISE[h.rise || 'def']}
+        mvPosition=viewMatrix*vec4(vW,1.); gl_Position=projectionMatrix*mvPosition; } }\n` + (h.vEnd || ''));
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\n' + GL_COMMON + (h.fPars || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\nfloat gRefl=0.; float gAO=1.;\n' + (h.fColor || ''))
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (h.fRough || ''))
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (h.fRough || '') + '\nif(gl_FragCoord.x<uPbr){ roughnessFactor=.95; metalnessFactor=0.; }\n')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (h.fNormal || '') + (h.snow === 0 ? '' : `\n{ float sn=mlSnow(vW,dot(viewMatrix[1].xyz,normal))*(${h.snow || '1.'}); if(sn>.002){ float sL=length(vViewPosition); vec4 s1=texture2D(uNoise,vW.xz*.7),s2=texture2D(uNoise,vW.xz*.11+.3); float sg=h21(floor(vW.xz*90.)+floor(vViewPosition.xy*3.)); vec2 sd=vec2(cos(dot(vW.xz,vec2(1.1,.7))+s2.r*9.),sin(dot(vW.xz,vec2(-.6,1.3))+s2.g*8.))*.10*smoothstep(90.,20.,sL)+(vec2(s1.g,texture2D(uNoise,vW.xz*.7+.37).g)-.5)*.34*smoothstep(26.,5.,sL); normal=normalize(mix(normal,normalize(normal+(viewMatrix*vec4(sd.x,0.,sd.y,0.)).xyz),sn)); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.60,.68,.80),vec3(.84,.86,.89),.30+.6*s2.r+.3*s1.g),sn); roughnessFactor=mix(roughnessFactor,mix(.62,.10,step(.993,sg)*smoothstep(30.,8.,sL)),sn); metalnessFactor*=1.-sn; gRefl*=1.-sn; } }`))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (h.fEmis || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=gAO; reflectedLight.indirectDiffuse+=material.diffuseColor*uSunCol*max(uSunDir.y,0.)*vec3(.040,.035,.028)*gAO;
         totalEmissiveRadiance+=material.diffuseColor*mlLamp(inverseTransformDirection(normal,viewMatrix));\n` + (h.fLight || ''))
-      .replace('#include <opaque_fragment>', (h.fOut || '') + '\n#include <opaque_fragment>\n#ifdef OPAQUE\ngl_FragColor.a=1.-gRefl;\n#endif\n')
+      .replace('#include <opaque_fragment>', (h.fOut || '') + '\nif(gl_FragCoord.x<uPbr) gRefl=0.;\n#include <opaque_fragment>\n#ifdef OPAQUE\ngl_FragColor.a=1.-gRefl;\n#endif\n')
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=mlFog(gl_FragColor.rgb);');
   };
   m.customProgramCacheKey = () => key;

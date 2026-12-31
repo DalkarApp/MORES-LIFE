@@ -49,7 +49,7 @@ const City = {
     World.spots.shops = World.spots.shops || []; const q = rot(x, z, yaw, 0, d / 2 + 2); World.spots.shops.push([q[0], q[1]]);
   },
   tower(x, z, w, d, h, yaw, gy) {
-    World.nb++; const R = rnd, sd = R() * 97, kind = R(), gl = R.pick(GLASS), stn = R.pick(STONE), wht = R.chance(.35) ? WHITE : stn; Col.box(x, z, w, d, yaw, gy - 1, gy + h, { big: 1 });
+    World.nb++; World.bx.push(x, z); const R = rnd, sd = R() * 97, kind = R(), gl = R.pick(GLASS), stn = R.pick(STONE), wht = R.chance(.35) ? WHITE : stn; Col.box(x, z, w, d, yaw, gy - 1, gy + h, { big: 1 });
     const pod = R.chance(.7) ? min(h * .18, R.r(10, 20)) : 0; if (pod) { this.b('box', x, gy, z, w, pod, d, yaw, R.chance(.5) ? 3 : 1, sd, 4.2, 3, R.chance(.5) ? wht : gl, DARK); this.shopRow(x, z, w, d, yaw, gy, stn); this.roof(x, gy + pod, z, w, d, yaw); }
     const y = gy + pod, H = h - pod; let tw = pod ? w * R.r(.66, .82) : w, td = pod ? d * R.r(.66, .82) : d; let top = gy + h;
     if (kind < .34) { // geri çekilen cam kule
@@ -66,14 +66,14 @@ const City = {
   },
   // orta yükseklikte apartman/ofis ; ön cephe yerel +z
   mid(x, z, w, d, fl, yaw, gy, o = {}) {
-    World.nb++; const R = rnd, fh = o.fh || 3.3, sd = R() * 97, st = o.st || R.pick([2, 2, 2, 3, 5]), a = o.a || (R.chance(.5) ? R.pick(STONE) : R.pick(PASTEL)), b = o.b || (R.chance(.5) ? WHITE : DARK), gh = o.shop ? 4.6 : 0, h = gh + fl * fh; Col.box(x, z, w, d, yaw, gy - 1, gy + h, { big: 1 });
+    World.nb++; World.bx.push(x, z); const R = rnd, fh = o.fh || 3.3, sd = R() * 97, st = o.st || R.pick([2, 2, 2, 3, 5]), a = o.a || (R.chance(.5) ? R.pick(STONE) : R.pick(PASTEL)), b = o.b || (R.chance(.5) ? WHITE : DARK), gh = o.shop ? 4.6 : 0, h = gh + fl * fh; Col.box(x, z, w, d, yaw, gy - 1, gy + h, { big: 1 });
     this.b('box', x, gy + gh, z, w, fl * fh, d, yaw, st, sd, fh, st === 5 ? 3.6 : 3, a, b); if (gh) this.shopRow(x, z, w, d, yaw, gy, R.pick(STONE)); this.b('far', x, gy + h - .15, z, w + .7, .5, d + .7, yaw, 0, 1, 0, 0, b === DARK ? a : b); if (gh) this.b('far', x, gy + gh - .1, z, w + .8, .35, d + .8, yaw, 0, 1, 0, 0, b === DARK ? a : b);
     this.roof(x, gy + h, z, w, d, yaw);
     if (st === 5 || (o.balc ?? R.chance(.4))) for (let f = 1; f < fl + (gh ? 1 : 0); f++) { const y = gy + (gh ? gh - fh : 0) + f * fh, n = max(1, floor(w / 7.4)); for (let i = 0; i < n; i++) { const lx = -w / 2 + (i + .5) * w / n, bw = min(5.6, w / n - 1.2); const q = rot(x, z, yaw, lx, d / 2 + .75), r = rot(x, z, yaw, lx, d / 2 + 1.46); this.det(q[0], y - .12, q[1], bw, .16, 1.5, yaw, 0, WHITE); this.det(r[0], y, r[1], bw, .98, .05, yaw, 12, [.45, .58, .60]); } }
     return h;
   },
   deco(x, z, w, d, fl, yaw, gy) { // art deco sahil oteli
-    World.nb++; const R = rnd, a = R.pick(PASTEL), b = R.chance(.5) ? WHITE : R.pick(PASTEL), n = R.pick(NEON), n2 = R.pick(NEON), h = fl * 3.4 + 1.2, si = R.i(0, 31); Col.box(x, z, w, d, yaw, gy - 1, gy + h, { big: 1 });
+    World.nb++; World.bx.push(x, z); const R = rnd, a = R.pick(PASTEL), b = R.chance(.5) ? WHITE : R.pick(PASTEL), n = R.pick(NEON), n2 = R.pick(NEON), h = fl * 3.4 + 1.2, si = R.i(0, 31); Col.box(x, z, w, d, yaw, gy - 1, gy + h, { big: 1 });
     this.b('box', x, gy, z, w, h, d, yaw, 4, R() * 97, 3.4, 3.2, a, b); this.roof(x, gy + h, z, w, d, yaw, .4);
     const f = d / 2, P = (lx, lz) => rot(x, z, yaw, lx, lz); for (let i = 1; i <= fl; i++) { const q = P(0, f + .4), yy = gy + i * 3.4 - .35; this.det(q[0], yy, q[1], w * .96, .18, 1, yaw, 0, b); if (i % 2 === 0 || fl < 4) { const r = P(0, f + .93); this.neon(r[0], yy + .02, r[1], w * .95, .09, .07, yaw, n); } }
     let q = P(0, f + .3); this.b('box', q[0], gy, q[1], 4.2, h + 4.6, 1.5, yaw, 0, 1, 0, 0, b); q = P(0, f + 1.12); this.b('far', q[0], gy + h * .3, q[1], 1.3, h * .7 + 5.6, .8, yaw, 0, 1, 0, 0, a); for (const s of [-1, 1]) { const r = P(s * .85, f + 1.2); this.neon(r[0], gy + h * .3, r[1], .1, h * .7 + 5.2, .1, yaw, n2); }
@@ -86,7 +86,7 @@ const City = {
   prop(k, x, z, y, yaw = rnd() * TAU, m = 30, tint) { const r = B[k].add(x, y, z, 1, 1, 1, yaw, null, tint); if (m) Col.pole(x, z, .34, y - .5, y + 1.1, { brk: r, geo: k, hp: 1, mass: m, y, small: 1 }); return r; },
 
   gen: async function (tick) {
-    World.lights = []; World.nb = 0; this.ng = []; this.roads(); await tick('Bulvarlar asfaltlanıyor', .34); this.blocksMesh(); this.terrain(); await tick('Mahalleler kuruluyor', .42);
+    World.lights = []; World.nb = 0; World.bx = []; this.ng = []; this.roads(); await tick('Bulvarlar asfaltlanıyor', .34); this.blocksMesh(); this.terrain(); await tick('Mahalleler kuruluyor', .42);
     let n = 0; for (const b of World.blocks) { this.fill(b); if (++n % 90 === 0) await tick('Mahalleler kuruluyor', .42 + .22 * n / World.blocks.length); }
     this.street(); await tick('Sokak lambaları takılıyor', .66); this.airport(); this.beach(); this.land(); this.country(); await tick('Palmiyeler dikiliyor', .70); Relief.mask(); this.mask(); this.tiles(); this.skyline(); for (const b of Batches) b.build(); for (const l of World.lamps) l.k = floor(l[0] / 128) * 1000 + floor(l[2] / 128); this.lampIx = new Map(); for (const l of World.lamps) (this.lampIx.get(l.k) || this.lampIx.set(l.k, []).get(l.k)).push(l);
   },
@@ -168,7 +168,7 @@ const City = {
     }
     if (Z === 'condo') { const east = b.x1 > 1750; if (east || R.chance(.5)) { const h = R.i(12, 30), w = min(D - 18, 46); this.mid(cx + W * .1, cz, w, 22, h, east ? PI / 2 : -PI / 2, y, { st: 5, fh: 3.4, a: WHITE, b: R.chance(.5) ? WHITE : R.pick(PASTEL), balc: true, shop: false }); this.det(cx - W * .32, y - .1, cz, W * .2, .2, D * .5, 0, 0, [.7, .66, .6]); this.b('det', cx - W * .32, y - .08, cz, W * .16, .2, D * .42, 0, 12, 1, 0, 0, [.05, .42, .5]); } else this.houses(x0, x1, z0, z1, y); for (let i = 0; i < 10; i++) this.tree(R.pick(['palmA', 'palmC', 'palmB']), R.chance(.5) ? x0 + 2 : x1 - 2, R.r(z0, z1), y); return; }
     if (Z === 'residential') return this.houses(x0, x1, z0, z1, y);
-    if (Z === 'industrial') { const n = R.i(1, 2), m = D > 80 ? 2 : 1; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const w = W / n, d = D / m, px = x0 + (i + .5) * w, pz = z0 + (j + .5) * d; if (R.chance(.3)) { this.tanks(px, pz, w, d, y); continue; } const ww = w - 12, dd = d - 14, h = R.r(7, 13), c = R.pick([[.55, .57, .58], [.62, .60, .55], [.33, .42, .48], [.55, .34, .26], [.70, .69, .66]]); World.nb++; Col.box(px, pz, ww, dd, 0, y - 1, y + h, { big: 1 }); this.b('box', px, y, pz, ww, h, dd, 0, 6, R() * 9, 0, 0, c); B.prism.add(px, y + h, pz, ww + .6, 2.4, dd + .6, 0, [[6, 3, 0, 0], c, c]); for (let k = 0; k < floor(ww / 9); k++) this.det(px - ww / 2 + 5 + k * 9, y, pz + dd / 2 + .05, 4.4, 4.2, .15, 0, 11, [.42, .43, .44]); this.sign(px, y + h - 1.4, pz + dd / 2 + .1, 9, 2.2, 0, R.i(0, 31), 1.6); this.boxes(px + ww * .3, pz + dd / 2 + 4, y, 3); } return; }
+    if (Z === 'industrial') { const n = R.i(1, 2), m = D > 80 ? 2 : 1; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const w = W / n, d = D / m, px = x0 + (i + .5) * w, pz = z0 + (j + .5) * d; if (R.chance(.3)) { this.tanks(px, pz, w, d, y); continue; } const ww = w - 12, dd = d - 14, h = R.r(7, 13), c = R.pick([[.55, .57, .58], [.62, .60, .55], [.33, .42, .48], [.55, .34, .26], [.70, .69, .66]]); World.nb++; World.bx.push(px, pz); Col.box(px, pz, ww, dd, 0, y - 1, y + h, { big: 1 }); this.b('box', px, y, pz, ww, h, dd, 0, 6, R() * 9, 0, 0, c); B.prism.add(px, y + h, pz, ww + .6, 2.4, dd + .6, 0, [[6, 3, 0, 0], c, c]); for (let k = 0; k < floor(ww / 9); k++) this.det(px - ww / 2 + 5 + k * 9, y, pz + dd / 2 + .05, 4.4, 4.2, .15, 0, 11, [.42, .43, .44]); this.sign(px, y + h - 1.4, pz + dd / 2 + .1, 9, 2.2, 0, R.i(0, 31), 1.6); this.boxes(px + ww * .3, pz + dd / 2 + 4, y, 3); } return; }
     if (Z === 'town') { const n = max(1, round(W / 34)), m = 4, tx = b.t ? b.t.c[0] : 0; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const px = x0 + (i + .5) * W / n, pz = z0 + (j + .5) * D / m, yaw = W > 100 ? (j === 0 ? PI : j === 3 ? 0 : i === 0 ? -PI / 2 : PI / 2) : cx < tx ? PI / 2 : -PI / 2; if (W > 100 && i > 0 && i < n - 1 && j > 0 && j < 3) { this.tree('pine', px, pz, y); continue; } if (R.chance(.5)) this.mid(px, pz, 17, 13, R.i(1, 2), yaw, y, { shop: true, st: 2 }); else this.house(px, pz, yaw, y, .9); this.tree(R.pick(['pine', 'tree']), px + 11, pz + 13, y); } }
   },
   perimeter(b, x0, x1, z0, z1, y, fn) { // blok kenarını parsellere böl, hepsi sokağa bakar

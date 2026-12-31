@@ -51,6 +51,7 @@ const U = {
   uWind: { value: new THREE.Vector4(1.6, .6, 0, 0) }, // x,z hız (m/s) · sağanak 0-1 · akış evresi
   uHz: { value: new THREE.Vector4(.5, .5, .5, 0) }, uHp: { value: new V2(.005, 0) }, // olay pusu: renk + yoğunluk · 1/kalınlık + dikey geçiş
   uCkp: { value: new THREE.Vector4() }, uCkb: { value: new THREE.Vector4() }, // kokpit kuyusu: göz + açık · kutu
+  uRise: { value: new THREE.Vector4() }, uShO: { value: 0 }, uPbr: { value: 0 }, // gösteri: 1 şehir büyür (süre, merkez) · 2 arazi yükselir (oran, ağ) · gölge kapalı · malzeme karşılaştırma çizgisi (piksel)
   uSnow: { value: 0 }, uLM: { value: null }, uLMRect: { value: new V3(0, 0, 256) }, uLMW: { value: new V3(0, 0, 2304) }, uFlash: { value: 0 },
 };
 const Wind = { x: 1.6, z: .6, s: 1.7, a: .36, g: 0, t: 0, base: 1.8 }; // rüzgâr: her şey aynı esintiyi kullanır

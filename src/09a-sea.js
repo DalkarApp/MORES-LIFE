@@ -15,14 +15,14 @@ vec3 seaD(vec2 w,float cl){ vec3 h=INM(w)?hgtG(w):vec3(-16.,0.,0.); float d=-h.x
 // köpük dokusu: hücre kenarlarında toplanan dantel
 const GL_LACE = 'float lace(vec2 w,float I){ if(I<.012) return 0.; w+=(vec2(texture2D(uNoise,w*.052).g,texture2D(uNoise,w*.052+.47).g)-.5)*3.4+(vec2(texture2D(uNoise,w*.21).g,texture2D(uNoise,w*.21+.31).g)-.5)*.7; float a=texture2D(uNoise,w*.043).b,b=texture2D(uNoise,w*.131+.37).b,g=texture2D(uNoise,w*.29).g,l=texture2D(uNoise,w*.017).r; float n=(1.-smoothstep(.02,.42,a))*.44+(1.-smoothstep(.02,.40,b))*.34+(g-.5)*.8+(l-.5)*.5+.12; return smoothstep(1.02-I,1.46-I*1.06,n)*step(.012,I); }\n';
 const Water = {
-  W: [], big: [], sea: .30, seaT: .30, on: 1, tk: 0, hb: null,
+  W: [], big: [], am: 1, sea: .30, seaT: .30, on: 1, tk: 0, hb: null,
   spectrum() {
     const R = RNG(4711), D0 = 2.75, n = this.nw; this.W.length = 0;
     for (let c = 0; c < 2; c++) { const L = c ? SL1 : SL0, hi = c ? 7.4 : 104, lo = c ? .62 : 6.4; for (let i = 0; i < n; i++) { const sw = !c && i < 3, l = sw ? [98, 74, 58][i] : hi * pow(lo / hi, (i - (c ? 0 : 3) + R()) / (n - (c ? 0 : 3))), sp = sw ? .22 : lerp(.75, 1.5, smooth(40, 1.5, l)), a = D0 + (R() + R() - 1) * sp * 1.25, kx = round(L / l * cos(a)) || (R() < .5 ? 1 : 0), kz = round(L / l * sin(a)), kk = hypot(kx, kz) || 1, k = TAU / L * kk; this.W.push({ c, i, kx: TAU / L * (kx || (kz ? 0 : 1)), kz: TAU / L * kz, k, l: TAU / k, w: sqrt(GRAV * k), ph: R() * TAU, sw, a: 0, r: R.r ? R.r(.7, 1.3) : .7 + R() * .6 }); } }
   },
   // deniz durumu 0 çarşaf .. 1 fırtına
   amps() {
-    const s = this.sea, lp = lerp(13, 80, s), n = this.nw, o = [n / 4, n / 3.6]; for (const w of this.W) { const q = w.l / lp, st = sqrt(.0088 / o[w.c]) * lerp(.62, 1.26, s) * exp(-.6 * q * q) * w.r; w.a = (st + (w.sw ? lerp(.0085, .019, s) : 0)) / w.k; }
+    const s = this.sea, lp = lerp(13, 80, s), n = this.nw, o = [n / 4, n / 3.6]; for (const w of this.W) { const q = w.l / lp, st = sqrt(.0088 / o[w.c]) * lerp(.62, 1.26, s) * exp(-.6 * q * q) * w.r; w.a = (st + (w.sw ? lerp(.0085, .019, s) : 0)) / w.k * this.am; }
     this.big = this.W.filter(w => !w.c).sort((a, b) => b.a - a.a).slice(0, 14); this.sa = s;
   },
   init() {
