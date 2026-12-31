@@ -18,9 +18,9 @@ const FXS = {
   // teknenin suya yaptıkları: iz köpüğü, pruva serpintisi, su motoru fıskiyesi
   wake(v, dt) {
     const t = v.t, s = abs(v.spd); if (s < 2 || v.p.y > SEA + 3) return; const k = sat(s / 16), hw = t.W * .5, big = t.L > 20, f = v.f, r = v.r, sz = big ? .7 : t.ski ? .16 : .26, y = Water.h(v.p.x, v.p.z, U.uTime.value) + .15, W = { r: 1.7, g: 1.75, b: 1.8, k: 0, gv: 4 };
-    if (rnd() < dt * (14 + s * 2)) { const l = rnd.r(-1, 1) * hw * .7; this.p({ ...W, x: v.p.x - f.x * t.L * .47 + r.x * l, y, z: v.p.z - f.z * t.L * .47 + r.z * l, vx: rnd.r(-1, 1) - f.x * k, vy: rnd.r(.8, 2.2) * k * (big ? 1.2 : 1), vz: rnd.r(-1, 1) - f.z * k, s: sz, gs: big ? 2 : 1.1, l: big ? 1.3 : .8, a: .16 }); }
-    if (s > 7) for (const q of [-1, 1]) if (rnd() < dt * (big ? 30 : 38)) { const z = big ? .30 : .20; this.p({ ...W, x: v.p.x + f.x * t.L * z + r.x * q * hw, y: y + .1, z: v.p.z + f.z * t.L * z + r.z * q * hw, vx: r.x * q * rnd.r(1.5, 4) * k + f.x * s * .35, vy: rnd.r(.8, 2.6) * k, vz: r.z * q * rnd.r(1.5, 4) * k + f.z * s * .35, s: sz * .8, gs: big ? 1.9 : 1.2, l: .75, a: .20 * k, gv: 7 }); }
-    if (t.ski && v.thr > .2 && rnd() < dt * 60) this.p({ ...W, x: v.p.x - f.x * 1.7, y: y + .2, z: v.p.z - f.z * 1.7, vx: -f.x * 3, vy: 6.5, vz: -f.z * 3, s: .10, gs: .7, l: .8, a: .34, gv: 9 });
+    if (rnd() < dt * (14 + s * 2)) { const l = rnd.r(-1, 1) * hw * .7; this.p({ ...W, x: v.p.x - f.x * t.L * .47 + r.x * l, y, z: v.p.z - f.z * t.L * .47 + r.z * l, vx: rnd.r(-1, 1) - f.x * k, vy: rnd.r(.8, 2.2) * k * (big ? 1.2 : 1), vz: rnd.r(-1, 1) - f.z * k, s: sz, gs: big ? 2 : t.ski ? .5 : .9, l: big ? 1.3 : .8, a: t.ski ? .09 : .14 }); }
+    if (s > 7) for (const q of [-1, 1]) if (rnd() < dt * (big ? 30 : 38)) { const z = big ? .30 : .20; this.p({ ...W, x: v.p.x + f.x * t.L * z + r.x * q * hw, y: y + .1, z: v.p.z + f.z * t.L * z + r.z * q * hw, vx: r.x * q * rnd.r(1.5, 4) * k + f.x * s * .35, vy: rnd.r(.8, 2.6) * k, vz: r.z * q * rnd.r(1.5, 4) * k + f.z * s * .35, ...(rnd() < .6 ? { k: 4, s: big ? .34 : .11, gs: big ? 1.3 : .55, a: .34 * k, gv: 9.2, dr: .15 } : { s: sz * .8, gs: big ? 1.9 : t.ski ? .5 : .95, a: .13 * k, gv: 7 }), l: .75 }); }
+    if (t.ski && v.thr > .2 && rnd() < dt * 60) this.p({ ...W, x: v.p.x - f.x * 1.7, y: y + .2, z: v.p.z - f.z * 1.7, vx: -f.x * 3, vy: 6.5, vz: -f.z * 3, k: 4, s: .09, gs: .34, l: .9, a: .40, gv: 9.8, dr: .1 });
   },
   // rotor ve pervane rüzgârı: toz, su, teker dumanı
   wash(v, dt) {
