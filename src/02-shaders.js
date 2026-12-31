@@ -6,13 +6,15 @@ vec3 hzSky(vec3 c,float y){ return uHp.y<.002?c:mix(uHz.rgb,c,exp(-uHp.y/max(y,.
 vec3 skyL(vec3 d,float l){ vec2 u=skyUV(d); return hzSky(mix(textureLod(uSkyA,u,l).rgb,textureLod(uSkyB,u,l).rgb,uSkyMix),d.y); }
 `;
 const GL_COMMON = /* glsl */`
-uniform float uTime,uNight,uWet,uRain,uFlash,uSnow; uniform vec4 uWind,uRm; uniform sampler2D uNoise,uLM; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect;
+uniform float uTime,uNight,uWet,uRain,uFlash,uSnow,uCSk; uniform vec4 uWind,uRm; uniform sampler2D uNoise,uLM,uCSh; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect;
 ${GL_SKYFN}
 varying vec3 vW;
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 float sat01(float x){ return clamp(x,0.,1.); }
+#define ML_COM 1
+float mlCloud(vec3 w){ return uCSk<.01?1.:mix(1.,textureLod(uCSh,(w.xz-uSunDir.xz*w.y/max(uSunDir.y,.16))/14131.2+.5,0.).r,uCSk*smoothstep(1700.,1000.,w.y)); }
 // yağmur damlası halkaları (eğim)
 vec2 mlRip(vec2 w){ vec2 s=vec2(0.); for(int k=0;k<2;k++){ vec2 q=w*(k==0?2.7:4.1)+float(k)*7.3,i=floor(q),f=fract(q)-.5; float h=h21(i),T=uTime*(.95+h*.6)+h*7.,t=fract(T); vec2 r=f-(h22(i+floor(T)*1.7)-.5)*.5; float l=length(r),e=l-t*.42; s+=r/max(l,.02)*sin(e*62.)*smoothstep(.09,0.,abs(e))*(1.-t)*step(h,uRain*1.15); } return s; }
 float ivl(float x,float a,float b,float w){ return clamp((x-a)/w+.5,0.,1.)*clamp((b-x)/w+.5,0.,1.); }
@@ -69,6 +71,9 @@ float mlShadow(){ return 1.; }
   #if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   DirectionalLight directionalLight = directionalLights[0];
   getDirectionalLightInfo( directionalLight, directLight );
+  #ifdef ML_COM
+  directLight.color*=mlCloud(vW);
+  #endif
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   if(receiveShadow && dot(directLight.direction,geometryNormal)>-.4){ gShadow=mlShadow(); directLight.color*=gShadow; }
   #endif

@@ -26,21 +26,22 @@ function tileNoiseTex(size = 512) {
   tx.minFilter = THREE.LinearMipmapLinearFilter; tx.magFilter = THREE.LinearFilter; tx.generateMipmaps = true; tx.anisotropy = 8; tx.needsUpdate = true;
   return tx;
 }
-function cloudNoise3D(n = 48) {
-  const d = new Uint8Array(n * n * n), R = RNG(99);
-  const mk = f => { const p = new Float32Array(f * f * f * 3); for (let i = 0; i < p.length; i++) p[i] = R(); return [f, p]; };
-  const W = [mk(4), mk(8), mk(16)];
-  const wor = ([f, p], x, y, z) => {
-    x *= f; y *= f; z *= f; const X = floor(x), Y = floor(y), Z = floor(z); let m = 9;
-    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) {
-      const i = (((Z + a + f) % f) * f + (Y + b + f) % f) * f + (X + c + f) % f;
-      const dx = X + c + p[i * 3] - x, dy = Y + b + p[i * 3 + 1] - y, dz = Z + a + p[i * 3 + 2] - z, q = dx * dx + dy * dy + dz * dz; if (q < m) m = q;
-    } return 1 - min(1, sqrt(m));
+// 64³ bulut gürültüsü · R: Perlin-Worley gövde · G: kenarları aşındıran ince Worley
+function cloudNoise3D(n = 64) {
+  const R = RNG(99), N = n * n * n, O = [0, -1, 1];
+  const wor = f => { // her göze en yakın noktanın uzaklığı; uzak hücreler baştan elenir
+    const P = new Float32Array(f * f * f * 3), o = new Float32Array(N), s = f / n; for (let i = 0; i < P.length; i++) P[i] = R(); let i = 0;
+    for (let z = 0; z < n; z++) { const fz = (z + .5) * s, Z = floor(fz), rz = fz - Z; for (let y = 0; y < n; y++) { const fy = (y + .5) * s, Y = floor(fy), ry = fy - Y; for (let x = 0; x < n; x++, i++) { const fx = (x + .5) * s, X = floor(fx), rx = fx - X; let m = 9;
+      for (const a of O) { const ez = a < 0 ? rz : a ? 1 - rz : 0, z2 = ez * ez; if (z2 >= m) continue; const kz = (Z + a + f) % f * f; for (const b of O) { const ey = b < 0 ? ry : b ? 1 - ry : 0, y2 = z2 + ey * ey; if (y2 >= m) continue; const ky = (kz + (Y + b + f) % f) * f; for (const c of O) { const ex = c < 0 ? rx : c ? 1 - rx : 0; if (y2 + ex * ex >= m) continue; const k = (ky + (X + c + f) % f) * 3, dx = c + P[k] - rx, dy = b + P[k + 1] - ry, dz = a + P[k + 2] - rz, q = dx * dx + dy * dy + dz * dz; if (q < m) m = q; } } }
+      o[i] = 1 - min(1, sqrt(m)); } } } return o;
   };
-  for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
-    const u = x / n, v = y / n, w = z / n; d[i] = clamp((wor(W[0], u, v, w) * .6 + wor(W[1], u, v, w) * .27 + wor(W[2], u, v, w) * .13) * 285 - 14, 0, 255);
-  }
-  const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  const per = (f, o, amp) => { const P = new Float32Array(f * f * f * 3), s = f / n, F = t => t * t * t * (t * (t * 6 - 15) + 10); for (let i = 0; i < P.length; i += 3) { const a = R() * TAU, u = R() * 2 - 1, q = sqrt(1 - u * u); P[i] = cos(a) * q; P[i + 1] = sin(a) * q; P[i + 2] = u; } let i = 0;
+    for (let z = 0; z < n; z++) { const fz = (z + .5) * s, Z = floor(fz), rz = fz - Z, w = F(rz), z0 = Z * f, z1 = (Z + 1) % f * f; for (let y = 0; y < n; y++) { const fy = (y + .5) * s, Y = floor(fy), ry = fy - Y, v = F(ry), Y1 = (Y + 1) % f; for (let x = 0; x < n; x++, i++) { const fx = (x + .5) * s, X = floor(fx), rx = fx - X, u = F(rx), X1 = (X + 1) % f, g = (k, a, b, c) => P[k *= 3] * a + P[k + 1] * b + P[k + 2] * c;
+      o[i] += amp * lerp(lerp(lerp(g((z0 + Y) * f + X, rx, ry, rz), g((z0 + Y) * f + X1, rx - 1, ry, rz), u), lerp(g((z0 + Y1) * f + X, rx, ry - 1, rz), g((z0 + Y1) * f + X1, rx - 1, ry - 1, rz), u), v), lerp(lerp(g((z1 + Y) * f + X, rx, ry, rz - 1), g((z1 + Y) * f + X1, rx - 1, ry, rz - 1), u), lerp(g((z1 + Y1) * f + X, rx, ry - 1, rz - 1), g((z1 + Y1) * f + X1, rx - 1, ry - 1, rz - 1), u), v), w); } } } };
+  const w4 = wor(4), w8 = wor(8), w16 = wor(16), w32 = wor(32), p = new Float32Array(N), b = new Float32Array(N), d = new Uint8Array(N * 2); per(4, p, 1); per(8, p, .5); per(16, p, .25); let lo = 9, hi = -9;
+  for (let i = 0; i < N; i++) { const q = sat(p[i] * .62 + .5), l = w8[i] * .625 + w16[i] * .25 + w32[i] * .125, pw = w4[i] + q * (1 - w4[i]), v = (pw + 1 - l) / (2 - l); b[i] = v; lo = min(lo, v); hi = max(hi, v); d[i * 2 + 1] = clamp(l * 300 - 22, 0, 255); }
+  for (let i = 0; i < N; i++) d[i * 2] = clamp((b[i] - lo) / (hi - lo) * 255, 0, 255);
+  const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RGFormat; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
   t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 const canvas2d = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };

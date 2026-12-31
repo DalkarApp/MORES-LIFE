@@ -34,10 +34,10 @@ function fbm(x, y, o = 4) { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++
 
 // Kalite ayarları: 0 Düşük, 1 Orta, 2 Yüksek, 3 Ultra
 const QLEVELS = [
-  { name: 'Düşük', scale: .7, msaa: 0, shadow: 1024, shadowFar: 0, ssr: 0, ao: 0, bloom: 1, sky: 512, cloudSteps: 14, view: 1500, detail: 170, prop: .62, tiny: .011, traffic: 14, peds: 14, grass: 0, cube: 0, blur: 0 },
-  { name: 'Orta', scale: .85, msaa: 0, shadow: 1536, shadowFar: 1024, ssr: 1, ao: 0, bloom: 1, sky: 1024, cloudSteps: 20, view: 2300, detail: 260, prop: .78, tiny: .0072, traffic: 22, peds: 22, grass: 9000, cube: 0, blur: 1 },
-  { name: 'Yüksek', scale: 1, msaa: 4, shadow: 2048, shadowFar: 2048, ssr: 1, ao: 1, bloom: 1, sky: 1024, cloudSteps: 28, view: 3200, detail: 380, prop: 1, tiny: .0034, traffic: 30, peds: 32, grass: 26000, cube: 128, blur: 1 },
-  { name: 'Ultra', scale: 1, msaa: 4, shadow: 4096, shadowFar: 2048, ssr: 2, ao: 2, bloom: 1, sky: 2048, cloudSteps: 40, view: 4500, detail: 560, prop: 1.15, tiny: .0018, traffic: 40, peds: 46, grass: 52000, cube: 256, blur: 1 },
+  { name: 'Düşük', scale: .7, msaa: 0, shadow: 1024, shadowFar: 0, ssr: 0, ao: 0, bloom: 1, sky: 512, cloudSteps: 14, vol: [4, 0, 9], view: 1500, detail: 170, prop: .62, tiny: .011, traffic: 14, peds: 14, grass: 0, cube: 0, blur: 0 },
+  { name: 'Orta', scale: .85, msaa: 0, shadow: 1536, shadowFar: 1024, ssr: 1, ao: 0, bloom: 1, sky: 512, cloudSteps: 14, vol: [3, 20, 14], view: 2300, detail: 260, prop: .78, tiny: .0072, traffic: 22, peds: 22, grass: 9000, cube: 0, blur: 1 },
+  { name: 'Yüksek', scale: 1, msaa: 4, shadow: 2048, shadowFar: 2048, ssr: 1, ao: 1, bloom: 1, sky: 1024, cloudSteps: 20, vol: [3, 26, 20], view: 3200, detail: 380, prop: 1, tiny: .0034, traffic: 30, peds: 32, grass: 26000, cube: 128, blur: 1 },
+  { name: 'Ultra', scale: 1, msaa: 4, shadow: 4096, shadowFar: 2048, ssr: 2, ao: 2, bloom: 1, sky: 2048, cloudSteps: 28, vol: [2, 34, 28], view: 4500, detail: 560, prop: 1.15, tiny: .0018, traffic: 40, peds: 46, grass: 52000, cube: 256, blur: 1 },
 ];
 let Q = Object.assign({ level: 2 }, QLEVELS[2]);
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(location.search);
@@ -45,7 +45,7 @@ const IS_TOUCH = matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(loca
 // Tüm malzemelerin paylaştığı uniform'lar
 const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uRm: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) },
-  uNoise: { value: null }, uSkyA: { value: null }, uSkyB: { value: null }, uSkyMix: { value: 0 },
+  uNoise: { value: null }, uSkyA: { value: null }, uSkyB: { value: null }, uSkyC: { value: null }, uVol: { value: 0 }, uCSh: { value: null }, uCSk: { value: 0 }, uSkyMix: { value: 0 },
   uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new V3(1, 1, 1) }, uAmb: { value: new V3(.5, .5, .5) },
   uFog: { value: new V3(.00012, 320, 1) }, // yoğunluk, yükseklik, güç
   uWind: { value: new THREE.Vector4(1.6, .6, 0, 0) }, // x,z hız (m/s) · sağanak 0-1 · akış evresi

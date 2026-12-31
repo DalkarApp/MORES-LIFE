@@ -105,9 +105,9 @@ const Tornado = {
 const Weather = {
   k: 'acik', t: 150, fl: 0, next: 8, snow: 0, wetT: 0, bow: 0, hz: 0,
   T: { // n ad · c bulut · s kararma · r yağmur · sn kar · sd kum · hz pus (1/m) · hh pus kalınlığı (m) · w rüzgâr m/s · sea deniz · C sıcaklık
-    acik: { n: 'Açık', c: .30, s: 0, w: 2.4, sea: .26, C: 27 },
-    parcali: { n: 'Parçalı bulutlu', c: .46, s: 0, w: 3.8, sea: .36, C: 25 },
-    ruzgar: { n: 'Rüzgârlı', c: .43, s: .04, w: 11, sea: .70, C: 21 },
+    acik: { n: 'Açık', c: .24, s: 0, w: 2.4, sea: .26, C: 27 },
+    parcali: { n: 'Parçalı bulutlu', c: .43, s: 0, w: 3.8, sea: .36, C: 25 },
+    ruzgar: { n: 'Rüzgârlı', c: .40, s: .04, w: 11, sea: .70, C: 21 },
     kapali: { n: 'Kapalı', c: .72, s: .30, w: 5, sea: .46, C: 20 },
     yagmur: { n: 'Yağmur', c: .84, s: .55, r: .62, w: 7, sea: .6, C: 17 },
     firtina: { n: 'Gök gürültülü fırtına', c: .95, s: .9, r: 1, w: 15.5, sea: 1, th: 1, C: 16, m: 'Fırtına geliyor' },

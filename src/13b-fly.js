@@ -24,7 +24,7 @@ Object.assign(Vehicle.prototype, {
     if (gnd) { v.y -= GRAV * dt; v.addScaledVector(u, GRAV * q * clamp(.5 + th * 6, 0, 1.5) * dt); }
     else {
       const k = min(1, lerp(.12, t.jet ? 2.4 : 3, q) * dt), Vb = v.length(), D = _w2.copy(f).addScaledVector(u, -ao).normalize(), a = v.dot(D), x = v.x - D.x * a, y = v.y - D.y * a, z = v.z - D.z * a; v.x -= x * k; v.y -= y * k; v.z -= z * k; const V1 = v.length(); if (V1 > 1) v.multiplyScalar(lerp(1, Vb / V1, .85 * q)); v.y -= GRAV * dt * (1 - q); v.addScaledVector(f, -GRAV * f.y * .8 * q * dt);
-      const top = t.jet ? 2300 : 1500; if (p.y > top && v.y > 0) v.y *= 1 - 1.6 * dt;
+      const top = t.ab ? 3700 : t.jet ? 2900 : 1500; if (p.y > top && v.y > 0) v.y *= 1 - 1.6 * dt;
     }
     // ---- kumandalar: istenen gövde dönüş hızları
     const ce = sat(spd / (t.vs * .85)), np = abs(pi) < .08, nr = abs(ro) < .08; let P = -pi * min(t.pr, (t.jet ? 13 : 9) * GRAV / max(V, 20)), R = ro * t.rr, Y = -yw * t.yr; const W = _w1.set(0, 0, 0);
@@ -34,7 +34,7 @@ Object.assign(Vehicle.prototype, {
     } else {
       if (nr) R += clamp(-bank, -1, 1) * (t.lv ?? .95) * (1 - sat(abs(pi) * 1.5)) * smooth(.93, .6, abs(f.y));
       if (np && live) { let tt = 0, g = .16 + .75 * sat((abs(th) - .2) * 2.5) * sat(2 - spd / t.vs); if (up > 0 && alt < 130) { tt = .17; g = .9; } else if (slow && spd < t.vs * 1.8 && alt < 320) { tt = alt > 16 ? -.085 : lerp(-.018, -.075, sat((alt - .5) / 15)); g = 1.5; } else if (alt < 45 && th < 0) g = 1.7; P += (tt + ao * smooth(0, .6, u.y) - th) * g * clamp(u.y * 1.5, -1, 1); }
-      if (p.y > (t.jet ? 2300 : 1500)) P = min(P, (-.04 - th) * .9);
+      if (p.y > (t.ab ? 3700 : t.jet ? 2900 : 1500)) P = min(P, (-.04 - th) * .9);
       W.addScaledVector(UP, -sin(bank) * max(1.6 * GRAV / max(V, 25), .34 * min(1, t.pr)) * q * sqrt(max(0, 1 - f.y * f.y)));
       if (q < .97) { _w2.set(v.x, v.y - 4, v.z).normalize(); _w2.set(f.y * _w2.z - f.z * _w2.y, f.z * _w2.x - f.x * _w2.z, f.x * _w2.y - f.y * _w2.x); W.addScaledVector(_w2, (1 - q) * 1.5); }
       W.addScaledVector(r, P * ce).addScaledVector(f, R * ce).addScaledVector(u, Y * ce); w.lerp(W, min(1, lerp(.5, 6.5, ce) * dt)); this.gl = abs(P) * ce * V / GRAV;
