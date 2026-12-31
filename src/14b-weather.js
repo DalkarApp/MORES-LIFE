@@ -21,7 +21,7 @@ const Rain = {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: Object.assign({}, this.u, U), blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       vertexShader: /* glsl */`attribute vec4 aO; attribute float aK; uniform float uTime,uNight; uniform vec4 uP,uOf,uWind; uniform vec3 uV,uAmb,uSunCol,uLMRect; uniform sampler2D uLM; varying vec4 vC; varying vec2 vQ; varying float vS;
       float f1(float x){ return fract(sin(x*91.17)*4373.1); }
-      vec3 lamp(vec3 p){ vec2 q=(p.xz-uLMRect.xy)/uLMRect.z; if(max(abs(q.x),abs(q.y))>1.) return vec3(0.); vec4 t=textureLod(uLM,q*.5+.5,0.); float s=t.r+t.g+t.b; if(s<.001) return vec3(0.); float h=p.y-t.a/s; return t.rgb*smoothstep(9.5,0.,h)*smoothstep(-5.,-1.,h); }
+      vec3 lamp(vec3 p){ vec2 q=(p.xz-uLMRect.xy)/uLMRect.z; if(max(abs(q.x),abs(q.y))>1.) return vec3(0.); vec4 t=textureLod(uLM,vec2(q.x*.5+.5,clamp(q.y*.25+.25,.001,.499)),0.); float s=t.r+t.g+t.b; if(s<.001) return vec3(0.); float h=p.y-t.a/s; return t.rgb*smoothstep(9.5,0.,h)*smoothstep(-5.,-1.,h); }
       void main(){
         float w=aO.w,h2=f1(w+.13),h3=f1(w+.71),a=0.,wd=.01,ln=1.,sp=1.; vec3 cp=cameraPosition,p,d=vec3(0.,1.,0.),B,col; vec2 W=uWind.xy; vS=0.; vQ=vec2(position.x,position.y*2.-1.); vec4 v;
         if(aK>1.5){ // yere çarpan damla

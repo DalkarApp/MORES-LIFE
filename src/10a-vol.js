@@ -28,7 +28,7 @@ const Vol = {
               { vec3 q=(uShM*vec4(p,1.)).xyz; if(uShK>.5&&all(greaterThan(q.xy,vec2(.01)))&&all(lessThan(q.xy,vec2(.99)))&&q.z<1.) sh=step(q.z-.0015,unpackRGBAToDepth(textureLod(tSh,q.xy,0.))); }
               #endif
               float ta=hh*k*.55/max(uLd.y,.16); vec3 S=uFS*(ph*sh*exp(-ta)+.0796*.55*exp(-ta*.22)*(.35+.65*sh))*2.0+uFA*(.55+.45*exp(-hh*.03));
-              if(nl>.02){ vec2 q=(p.xz-uLMRect.xy)/uLMRect.z; if(max(abs(q.x),abs(q.y))<.98){ vec4 l=textureLod(uLM,q*.5+.5,0.); float w=l.r+l.g+l.b; if(w>1e-3){ float h=p.y-l.a/w; S+=l.rgb*.16*smoothstep(11.,1.,h)*smoothstep(-6.,-1.,h); } } }
+              if(nl>.02){ vec2 q=(p.xz-uLMRect.xy)/uLMRect.z; if(max(abs(q.x),abs(q.y))<.98){ vec4 l=textureLod(uLM,vec2(q.x*.5+.5,q.y*.25+.25),0.); float w=l.r+l.g+l.b; if(w>1e-3){ float h=p.y-l.a/w; S+=l.rgb*.16*smoothstep(11.,1.,h)*smoothstep(-6.,-1.,h); } } }
               float a=1.-exp(-k*ds); Cf+=Tf*a*S; df+=Tf*a*t; wf+=Tf*a; Tf*=1.-a; if(Tf<.02) break; } } }
         // ---- bulut
         #if CN>1

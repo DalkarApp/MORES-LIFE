@@ -50,7 +50,7 @@ const U = {
   uFog: { value: new V3(.00012, 320, 1) }, // yoğunluk, yükseklik, güç
   uWind: { value: new THREE.Vector4(1.6, .6, 0, 0) }, // x,z hız (m/s) · sağanak 0-1 · akış evresi
   uHz: { value: new THREE.Vector4(.5, .5, .5, 0) }, uHp: { value: new V2(.005, 0) }, // olay pusu: renk + yoğunluk · 1/kalınlık + dikey geçiş
-  uSnow: { value: 0 }, uLM: { value: null }, uLMRect: { value: new V3(0, 0, 256) }, uFlash: { value: 0 },
+  uSnow: { value: 0 }, uLM: { value: null }, uLMRect: { value: new V3(0, 0, 256) }, uLMW: { value: new V3(0, 0, 2304) }, uFlash: { value: 0 },
 };
 const Wind = { x: 1.6, z: .6, s: 1.7, a: .36, g: 0, t: 0, base: 1.8 }; // rüzgâr: her şey aynı esintiyi kullanır
 let scene, camera, renderer;

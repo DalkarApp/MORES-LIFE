@@ -6,7 +6,7 @@ vec3 hzSky(vec3 c,float y){ return uHp.y<.002?c:mix(uHz.rgb,c,exp(-uHp.y/max(y,.
 vec3 skyL(vec3 d,float l){ vec2 u=skyUV(d); return hzSky(mix(textureLod(uSkyA,u,l).rgb,textureLod(uSkyB,u,l).rgb,uSkyMix),d.y); }
 `;
 const GL_COMMON = /* glsl */`
-uniform float uTime,uNight,uWet,uRain,uFlash,uSnow,uCSk; uniform vec4 uWind,uRm; uniform sampler2D uNoise,uLM,uCSh; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect;
+uniform float uTime,uNight,uWet,uRain,uFlash,uSnow,uCSk; uniform vec4 uWind,uRm; uniform sampler2D uNoise,uLM,uCSh; uniform vec3 uSunDir,uSunCol,uAmb,uFog,uLMRect,uLMW;
 ${GL_SKYFN}
 varying vec3 vW;
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
@@ -30,10 +30,12 @@ vec3 mlFog(vec3 c){
 float mlSnow(vec3 w,float ny){ if(ny<.28||w.z>-2450.&&uSnow<.004) return 0.; if(w.x>uRm.x&&w.x<uRm.y&&w.z>uRm.z&&w.z<uRm.w) return 0.; float n=texture2D(uNoise,w.xz*.021).r; float l=mix(900.,26.,smoothstep(-2500.,-3080.,w.z)); return max(smoothstep(-18.,30.,w.y-l+(n-.5)*56.),smoothstep(.0,.5,uSnow*1.3-n*.55+.02))*smoothstep(.50,.80,ny+(n-.5)*.42+(texture2D(uNoise,w.xz*.0031).r-.5)*.30); }
 float mlUrb(vec2 w){ return max(max(smoothstep(90.,-70.,max(abs(w.x+3.)-908.,abs(w.y-474.)-1486.)),smoothstep(90.,-70.,max(abs(w.x-1805.)-305.,abs(w.y)-1900.))),smoothstep(90.,-70.,max(abs(w.x-4560.)-660.,abs(w.y+3800.)-700.))); }
 vec3 mlLamp(vec3 N){
-  if(uNight<.01) return vec3(0.); vec3 gl=uNight*vec3(.060,.050,.046)*mlUrb(vW.xz)*(.5+.5*N.y)*exp(-max(vW.y-12.,0.)*.011);
-  vec2 p=(vW.xz-uLMRect.xy)/uLMRect.z; float e=max(abs(p.x),abs(p.y)); if(e>1.) return gl;
-  vec4 t=texture2D(uLM,p*.5+.5); float s=t.r+t.g+t.b; if(s<.0008) return gl;
-  float h=vW.y-t.a/s; return gl+t.rgb*smoothstep(9.5,0.,h)*smoothstep(-5.,-1.,h)*(.4+.6*max(N.y,0.))*smoothstep(1.,.85,e);
+  if(uNight<.01) return vec3(0.); vec3 gl=uNight*vec3(.060,.050,.046)*mlUrb(vW.xz)*(.5+.5*N.y)*exp(-max(vW.y-12.,0.)*.011)*(1.-.6*max(N.y,0.)*smoothstep(8.,20.,vW.y));
+  // yakın: ±256 m canlı ışıklar · uzak: ±2,3 km sokak lambaları (haritanın üst yarısı)
+  vec2 p=(vW.xz-uLMRect.xy)/uLMRect.z; float e=max(abs(p.x),abs(p.y)); vec4 t=vec4(0.); if(e<1.) t=texture2D(uLM,vec2(p.x*.5+.5,clamp(p.y*.25+.25,.001,.499)))*smoothstep(1.,.85,e);
+  if(e>.85){ vec2 q=(vW.xz-uLMW.xy)/uLMW.z; float f=max(abs(q.x),abs(q.y)); if(f<1.) t+=texture2D(uLM,vec2(q.x*.5+.5,clamp(q.y*.25+.75,.501,.999)))*smoothstep(.85,1.,e)*smoothstep(1.,.88,f)*uNight; }
+  float s=t.r+t.g+t.b; if(s<.0008) return gl;
+  float h=vW.y-t.a/s; return gl+t.rgb*smoothstep(9.5,0.,h)*smoothstep(-5.,-1.,h)*(.4+.6*max(N.y,0.));
 }
 `;
 const GL_SHADOW = /* glsl */`
