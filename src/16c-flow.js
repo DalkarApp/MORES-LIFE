@@ -48,7 +48,7 @@ const Flow = {
     }
   },
   update() {
-    if (!this.m) return; const P = G.state === 'title' || G.cine ? camera.position : G.player.p, h = max(P.y, camera.position.y) - max(World.hAt(World.H, P.x, P.z), 0), n = U.uNight.value, hr = Sky.hour ?? Sky.time ?? 12, late = smooth(23, 26, hr < 6 ? hr + 24 : hr) * smooth(30.5, 29, hr < 6 ? hr + 24 : hr);
+    if (!this.m) return; const P = G.state === 'title' || Cam.cin ? camera.position : G.player.p, h = max(P.y, camera.position.y) - max(World.hAt(World.H, P.x, P.z), 0), n = U.uNight.value, hr = Sky.hour ?? Sky.time ?? 12, late = smooth(23, 26, hr < 6 ? hr + 24 : hr) * smooth(30.5, 29, hr < 6 ? hr + 24 : hr);
     this.u.uFl.value.set(P.x, P.z, 238 * smooth(95, 50, h) - 45 * smooth(50, 95, h), min(Q.view * .92, 3000)); const c = floor(this.N * [.5, .7, 1, 1][Q.level] * (1 - .55 * late)); this.m.geometry.instanceCount = this.g.geometry.instanceCount = c; this.g.visible = n > .03;
   },
 };
